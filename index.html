@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Календарь звонков — бронирование встреч</title>
+  </head>
+  <body>
+    <header class="header">
+      <div class="container">
+        <h1>Календарь звонков</h1>
+        <p class="subtitle">
+          Выберите тип встречи и забронируйте удобное время — без регистрации
+        </p>
+        <span class="badge">демо данные</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="event-types-section">
+        <h2>Типы встреч</h2>
+        <div id="event-types" class="cards"></div>
+      </section>
+
+      <section id="availability-section" class="hidden">
+        <h2>Доступное время</h2>
+        <p id="availability-meta" class="muted"></p>
+        <div id="time-slots" class="slots"></div>
+      </section>
+
+      <section id="booking-section" class="hidden">
+        <h2>Бронирование</h2>
+        <div class="booking-layout">
+          <form id="booking-form" class="card form-card">
+            <div class="field">
+              <label for="name">Имя</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                placeholder="Иван Иванов"
+              />
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                placeholder="ivan@example.com"
+              />
+            </div>
+            <div class="field">
+              <label for="startAt">Выбранный слот</label>
+              <input
+                id="startAt"
+                name="startAt"
+                type="text"
+                readonly
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="timezone">Часовой пояс</label>
+              <input
+                id="timezone"
+                name="timezone"
+                type="text"
+                readonly
+                required
+              />
+            </div>
+            <button type="submit" class="btn">Подтвердить бронирование</button>
+            <p id="form-error" class="error hidden"></p>
+          </form>
+          <div id="booking-result" class="card hidden"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <span
+          >API спека: <code>tsp/main.tsp</code> &middot; OpenAPI генерируется
+          командой <code>npm run typespec:compile</code></span
+        >
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

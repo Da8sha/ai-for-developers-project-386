@@ -1,0 +1,30 @@
+[tools]
+actionlint = "latest"
+hk = "latest"
+node = "26"
+vp = "latest"
+zizmor = "latest"
+
+[tasks.dev]
+description = "Запустить dev сервер (Vite на 5173)"
+run = "npm run dev"
+
+[tasks.build]
+description = "Сборка (tsc + vite build)"
+run = "npm run build"
+
+[tasks.preview]
+description = "Превью собранного сайта (4173)"
+run = "npm run preview"
+
+[tasks.typecheck]
+description = "Проверка типов"
+run = "npm run typecheck"
+
+[tasks.smoke]
+description = "Дымовой тест: сборка + проверка что приложение отвечает 200"
+run = "npm run smoke"
+
+[tasks."smoke:preview"]
+description = "Дымовой тест без сборки (требует dist/)"
+run = "npm run smoke:preview"

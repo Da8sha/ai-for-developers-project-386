@@ -1,0 +1,38 @@
+# AGENTS.md — ai-for-developers-project-386
+
+## Stack & layout
+
+- Vite 6 + TypeScript 5.9 (strict, `skipLibCheck`) + vanilla JS frontend. No backend — `src/api.ts` fetches `/api/*` (proxied to `localhost:3000` in `vite.config.ts`).
+- Entrypoints: `index.html` → `src/main.ts` → `src/api.ts`, `src/types.ts`, `src/mockData.ts`. `src/style.css` only styles.
+- API contract: `tsp/main.tsp` (TypeSpec) → compile with `npm run typespec:compile` (not used at runtime yet, frontend uses `mockData` fallback).
+- Build: `tsc --noEmit && vite build` → `dist/`. Preview on `4173` (`host: 127.0.0.1`, `strictPort`).
+
+## Commands (verified)
+
+- `mise install` — installs `node@26`, `hk@latest`, `actionlint`, `vp`, `zizmor` (see `mise.toml`).
+- `mise run dev` / `npm run dev` — Vite dev on `5173`.
+- `npm run typecheck` — `tsc --noEmit` only.
+- `npm run lint` / `npm run lint:fix` — ESLint flat config (`eslint.config.js`). Run `npx eslint . --fix` directly if needed.
+- `npm run build` — typecheck + build.
+- `npm run smoke` / `mise run smoke` — build + `node scripts/smoke-test.mjs` (checks `200 OK`). `smoke:preview` skips build, needs `dist/`.
+- `hk check` / `hk fix` — pre-commit hooks. Without `mise` activation use `mise exec -- hk <cmd>`.
+
+## hk / lint quirks — do not re-introduce
+
+- `hk` is **mise-only** — not on PATH without activation. `hk --version` fails with `CommandNotFoundException` unless `mise activate` is sourced. Fallback: `mise exec -- hk --version`.
+  - PowerShell activation (one-time): `Add-Content $PROFILE 'Invoke-Expression (&mise activate pwsh | Out-String)'` + `$env:MISE_PWSH_CHPWD_WARNING=0` before activation on PS 5.1 to silence `chpwd` warning. New shell required after adding.
+- `eslint`/`prettier`/`tsc` in `hk.pkl` are **overridden to `npx`** (`npx eslint {{files}}`, `npx prettier ...`, `npx tsc --noEmit ...`) because they are installed via `npm` (`devDependencies`), not via `mise` (`npm:eslint` etc.). Changing to bare `eslint`/`tsc` breaks `hk check` (`command not found`).
+- `typescript 5.9.3` is intentional downgrade from `7.0.2`. `typescript-eslint@8` throws `does not support TS 7.0` — see `typescript-eslint#10940` and the MS blog side-by-side note. Do not bump to `7.x` until `typescript-eslint` supports it; install eslint deps with `--legacy-peer-deps` if needed.
+- `hk.pkl` **`vp_*` and `zizmor` steps are disabled** (commented). `vp` (`vp_check`/`vp_fmt`/`vp_lint`) needs `tsrs-lint` (Rust) and conflicts with `prettier` (different formatting, no config → `No config found, using defaults`). `zizmor` fails on `.github/workflows/hexlet-check.yml` (unpinned actions, `artipacked`/`excessive-permissions`) which must not be edited. Keep them commented unless a `vp` config is added.
+- `eslint.config.js` uses flat config: `recommended` enabled, `strict`/`stylistic` commented out for `strict` opt-in. `import/order` + `unused-imports` are enforced; `prettier` duplication via `eslint-config-prettier`.
+
+## CI / constraints
+
+- `.github/workflows/hexlet-check.yml` is Hexlet auto-grade — **do not delete, rename, or edit** (header says so). Runs `hexlet/project-action@release` on every `push` (`**` branches/tags). Requires `HEXLET_ID` secret.
+- Do not pin actions in `hexlet-check.yml` to fix `zizmor` — it is intentionally unpinned.
+- `dist/` is build output (checked in); `tsp/dist/` is ignored by ESLint.
+
+## Conventions
+
+- Node 26 required (see `mise.toml` and `README` without-mise variant).
+- `mise.toml` tasks mirror npm scripts (`dev`, `build`, `preview`, `typecheck`, `smoke`, `smoke:preview`). Prefer `mise run <task>` when mise is active.

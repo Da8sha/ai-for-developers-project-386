@@ -1,6 +1,5 @@
 # Календарь звонков
 
-
 [![hexlet-check](https://github.com/Da8sha/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/Da8sha/ai-for-developers-project-386/actions)
 
 Разработайте совместно с ИИ сервис для бронирования календаря
@@ -8,22 +7,123 @@
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+## Сценарии использования
+
+1. Создание типа встречи (владелец)
+   Владелец авторизуется в системе.
+   Переходит в раздел «Типы встреч».
+   Нажимает «Создать встречу».
+   Указывает название, описание, продолжительность и доступные интервалы времени.
+   Сохраняет тип встречи.
+
+2. Публикация встречи
+   Система создаёт уникальную ссылку для записи.
+   Владелец копирует ссылку и передаёт её потенциальным участникам.
+
+3. Запись на встречу (приглашённый пользователь)
+   Пользователь открывает ссылку.
+   Просматривает информацию о встрече.
+   Выбирает доступную дату и время.
+   Заполняет обязательные контактные данные (имя, email).
+   Подтверждает запись.
+
+4. Подтверждение записи
+   Система проверяет доступность выбранного времени.
+   Создаёт запись на встречу.
+   Сохраняет информацию о встрече и участнике.
+   Отображает пользователю подтверждение успешной записи.
+
+5. Просмотр записи (владелец)
+   Владелец переходит в раздел «Мои встречи» / «Записи».
+   Новая запись отображается в списке.
+   Владелец может просмотреть детали: название встречи, дату, время, данные участника и статус записи.
+
+Результат: владелец создал тип встречи, пользователь самостоятельно записался на свободное время, а система сохранила запись и отобразила её в списке встреч владельца.
+
 ## Стек
 
 - Разное
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
-
 ```bash
 git clone https://github.com/Da8sha/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
 ```
 
+### Вариант с mise (рекомендуется)
+
+[mise](https://mise.jdx.dev/) ставит нужную версию Node и `hk` автоматически.
+
+```bash
+mise install        # поставит Node 26 и hk (см. mise.toml)
+mise run dev        # dev сервер на http://localhost:5173
+mise run smoke      # дымовой тест: сборка + проверка 200
+```
+
+#### Почему `hk --version` не срабатывает
+
+`hk` установлен через `mise`, а не глобально. Без активации `mise` его shim нет в `PATH`, поэтому PowerShell выдаёт `CommandNotFoundException`.
+
+Рабочие варианты:
+
+```powershell
+mise exec -- hk --version   # всегда работает
+mise x -- hk --version      # то же
+hk --version                # только после активации mise (см. ниже)
+```
+
+#### Активация mise (чтобы `hk` и `node` работали напрямую)
+
+**PowerShell (Windows):**
+
+```powershell
+# добавить активацию в профиль (один раз)
+# создаст профиль если его нет, затем добавит активацию
+if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }
+Add-Content $PROFILE 'Invoke-Expression (&mise activate pwsh | Out-String)'
+
+# применить в текущей сессии (без предупреждения на PS 5.1)
+$env:MISE_PWSH_CHPWD_WARNING = 0
+Invoke-Expression (&mise activate pwsh | Out-String)
+
+# проверка
+hk --version  # -> hk 2.16.0
+hk version    # альтернативный синтаксис
+```
+
+> На Windows PowerShell 5.1 `mise` выводит предупреждение `chpwd functionality requires PowerShell version 7`. Это нормально — `hk` всё равно работает. Чтобы скрыть его, добавь `$env:MISE_PWSH_CHPWD_WARNING=0` перед активацией. Лучше перейти на [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows).
+
+**bash/zsh (Linux/macOS/WSL):**
+
+```bash
+echo 'eval "$(mise activate bash)"' >> ~/.bashrc  # или ~/.zshrc
+eval "$(mise activate bash)"
+hk --version
+```
+
+Без активации используй `mise exec -- hk <команда>` — это официальный способ `mise`.
+
+### Вариант без mise
+
+Требуется Node 26+.
+
+```bash
+npm install
+npm run dev         # http://localhost:5173
+npm run smoke       # дымовой тест
+```
+
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+npm run dev        # или mise run dev — страница бронирования
+npm run build      # сборка в dist/
+npm run preview    # превью сборки на http://localhost:4173
+npm run smoke      # дымовой тест (200 OK)
+```
+
+Доступные задачи mise: `mise tasks ls`, `mise run <task>` (см. `mise.toml`).
 
 ---
 

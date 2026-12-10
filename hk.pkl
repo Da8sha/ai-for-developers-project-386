@@ -1,0 +1,29 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+// Using a coding agent? See https://hk.jdx.dev/agents
+
+local linters = new Mapping {
+    ["actionlint"] = Builtins.actionlint
+    ["eslint"] = (Builtins.eslint) {
+        // eslint установлен через npm, а не через mise, поэтому используем npx
+        check = "npx eslint {{files}}"
+        fix = "npx eslint --fix {{files}}"
+    }
+    ["prettier"] = (Builtins.prettier) {
+        check = "npx prettier --check {{files}}"
+        fix = "npx prettier --write {{files}}"
+    }
+    ["tsc"] = (Builtins.tsc) {
+        check = "npx tsc --noEmit -p tsconfig.json"
+    }
+    // ["vp_check"] отключён — требует tsrs-lint
+    // ["vp_check"] = Builtins.vp_check
+    // ["vp_fmt"] отключён — конфликтует с prettier, нет конфига
+    // ["vp_fmt"] = Builtins.vp_fmt
+    // ["vp_lint"] отключён — требует tsrs-lint (Rust), которого нет в проекте
+    // ["vp_lint"] = Builtins.vp_lint
+    // ["zizmor"] отключён — конфликтует с hexlet-check.yml (нельзя править)
+    // ["zizmor"] = Builtins.zizmor
+}
+
+steps = linters
