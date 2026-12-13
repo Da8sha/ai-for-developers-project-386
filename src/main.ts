@@ -19,6 +19,12 @@ const el = {
   timezone: document.getElementById("timezone") as HTMLInputElement,
   formError: document.getElementById("form-error") as HTMLParagraphElement,
   bookingResult: document.getElementById("booking-result") as HTMLDivElement,
+  ownerCta: document.getElementById("owner-cta") as HTMLButtonElement | null,
+  ctaBook: document.getElementById("cta-book") as HTMLAnchorElement | null,
+  toast: document.getElementById("toast") as HTMLDivElement | null,
+  eventTypesSection: document.getElementById(
+    "event-types-section",
+  ) as HTMLElement | null,
 };
 
 let selectedEventType: EventType | null = null;
@@ -172,7 +178,33 @@ el.form.addEventListener("submit", async (e) => {
   }
 });
 
+function showToast(message?: string): void {
+  if (!el.toast) return;
+  if (message) el.toast.textContent = message;
+  el.toast.classList.remove("hidden");
+  window.setTimeout(() => el.toast?.classList.add("hidden"), 3000);
+}
+
+function initHeroActions(): void {
+  el.ctaBook?.addEventListener("click", (e) => {
+    e.preventDefault();
+    el.eventTypesSection?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  });
+
+  el.ownerCta?.addEventListener("click", () => {
+    showToast("Раздел владельца в разработке — пока выберите тип встречи ниже");
+    el.eventTypesSection?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  });
+}
+
 async function init(): Promise<void> {
+  initHeroActions();
   el.timezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   try {

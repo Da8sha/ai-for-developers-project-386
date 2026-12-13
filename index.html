@@ -13,10 +13,47 @@
           Выберите тип встречи и забронируйте удобное время — без регистрации
         </p>
         <span class="badge">демо данные</span>
+        <div class="hero-actions">
+          <a href="#event-types-section" class="btn" id="cta-book"
+            >Выбрать время</a
+          >
+          <button type="button" class="btn btn-secondary" id="owner-cta">
+            Я — владелец
+          </button>
+        </div>
       </div>
     </header>
 
     <main class="container">
+      <section id="how-it-works">
+        <h2>Как это работает</h2>
+        <div class="steps">
+          <article class="card step">
+            <div class="step-number">1</div>
+            <h3>Выберите тип встречи</h3>
+            <p class="muted">
+              15 мин интро, 30 мин звонок или 60 мин консультация — с описанием
+              и длительностью
+            </p>
+          </article>
+          <article class="card step">
+            <div class="step-number">2</div>
+            <h3>Выберите время</h3>
+            <p class="muted">
+              Доступные слоты на ближайшую неделю с учётом вашего часового пояса
+            </p>
+          </article>
+          <article class="card step">
+            <div class="step-number">3</div>
+            <h3>Подтвердите бронирование</h3>
+            <p class="muted">
+              Укажите имя и email — без регистрации. Получите подтверждение
+              сразу
+            </p>
+          </article>
+        </div>
+      </section>
+
       <section id="event-types-section">
         <h2>Типы встреч</h2>
         <div id="event-types" class="cards"></div>
@@ -79,6 +116,10 @@
         </div>
       </section>
     </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">
+      Раздел владельца в разработке — пока выберите тип встречи ниже
+    </div>
 
     <footer class="footer">
       <div class="container">
