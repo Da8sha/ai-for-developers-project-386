@@ -40,3 +40,17 @@
 
 - Node 26 required (see `mise.toml` and `README` without-mise variant).
 - `mise.toml` tasks mirror npm scripts (`dev`, `build`, `preview`, `typecheck`, `smoke`, `smoke:preview`). Prefer `mise run <task>` when mise is active.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default triage label vocabulary (five canonical roles). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context domain docs (`GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
