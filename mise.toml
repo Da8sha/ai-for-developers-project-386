@@ -25,6 +25,22 @@ run = "npm run typecheck"
 description = "Дымовой тест: сборка + проверка что приложение отвечает 200"
 run = "npm run smoke"
 
+[tasks.lint]
+description = "Линт (eslint + prettier check)"
+run = "npx eslint . && npx prettier --check ."
+
+[tasks.check]
+description = "Все быстрые проверки (hk: actionlint + eslint + prettier + tsc)"
+run = "hk check --all"
+
+[tasks."check:full"]
+description = "Все проверки + сборка"
+depends = ["check", "build"]
+
+[tasks."check:fix"]
+description = "Автофиксы (eslint --fix + prettier --write)"
+run = "hk fix --all"
+
 [tasks."smoke:preview"]
 description = "Дымовой тест без сборки (требует dist/)"
 run = "npm run smoke:preview"

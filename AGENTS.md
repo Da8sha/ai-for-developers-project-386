@@ -2,7 +2,7 @@
 
 ## Stack & layout
 
-- Vite 6 + TypeScript 5.9 (strict, `skipLibCheck`) + vanilla JS frontend. No backend — `src/api.ts` fetches `/api/*` (proxied to `localhost:3000` in `vite.config.ts`).
+- Vite 6 + TypeScript 5.9 + vanilla JS frontend. No backend — `src/api.ts` fetches `/api/*` (proxied to `localhost:3000` in `vite.config.ts`).
 - Entrypoints: `index.html` → `src/main.ts` → `src/api.ts`, `src/types.ts`, `src/mockData.ts`. `src/style.css` only styles.
 - API contract: `tsp/main.tsp` (TypeSpec) → compile with `npm run typespec:compile` (not used at runtime yet, frontend uses `mockData` fallback).
 - Build: `tsc --noEmit && vite build` → `dist/`. Preview on `4173` (`host: 127.0.0.1`, `strictPort`).
@@ -15,7 +15,11 @@
 - `npm run lint` / `npm run lint:fix` — ESLint flat config (`eslint.config.js`). Run `npx eslint . --fix` directly if needed.
 - `npm run build` — typecheck + build.
 - `npm run smoke` / `mise run smoke` — build + `node scripts/smoke-test.mjs` (checks `200 OK`). `smoke:preview` skips build, needs `dist/`.
-- `hk check` / `hk fix` — pre-commit hooks. Without `mise` activation use `mise exec -- hk <cmd>`.
+- `mise run lint` — `eslint . && prettier --check .` (same as npm lint + format check).
+- `mise run check` — all fast checks via `hk check` (`actionlint` + `eslint` + `prettier` + `tsc`). Use `mise exec -- hk check` if mise not activated.
+- `mise run check:full` — `check` + `build` (depends).
+- `mise run check:fix` — autofix via `hk fix` (`eslint --fix` + `prettier --write`).
+- `hk check` / `hk fix` — pre-commit hooks directly. Without `mise` activation use `mise exec -- hk <cmd>`.
 
 ## hk / lint quirks — do not re-introduce
 

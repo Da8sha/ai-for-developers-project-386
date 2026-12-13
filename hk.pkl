@@ -26,4 +26,29 @@ local linters = new Mapping {
     // ["zizmor"] = Builtins.zizmor
 }
 
-steps = linters
+// Явные хуки нужны, чтобы шаг mise-check запускался только на pre-commit
+// и не вызывал рекурсию: mise run check (hk check --all) запускает хук "check",
+// который не содержит mise-check.
+hooks {
+    ["check"] {
+        steps = linters
+    }
+    ["fix"] {
+        fix = true
+        steps = linters
+    }
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps {
+            for (k, v in linters) {
+                [k] = v
+            }
+            ["mise-check"] {
+                // эквивалент mise run check (hk check --all), но без зависимости от mise.toml
+                // чтобы не ломаться когда mise.toml в unstaged и попал в stash
+                check = "hk check --all"
+            }
+        }
+    }
+}
