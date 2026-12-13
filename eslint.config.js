@@ -8,7 +8,7 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   // Ignore build output
   {
-    ignores: ["dist/", "node_modules/", "tsp/dist/"],
+    ignores: ["dist/", "node_modules/", "tsp/dist/", "tsp-output/", "src/sdk/"],
   },
   // Base recommended
   js.configs.recommended,

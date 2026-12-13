@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 function setupDom(): void {
+  try {
+    localStorage.clear();
+  } catch {
+    // jsdom without --localstorage-file
+  }
   document.body.innerHTML = `
     <header class="header">
       <div class="container">
@@ -23,11 +28,18 @@ function setupDom(): void {
         </div>
       </section>
       <section id="event-types-section"><div id="event-types"></div></section>
-      <section id="availability-section" class="hidden"><div id="time-slots"></div><p id="availability-meta"></p></section>
+      <section id="availability-section" class="hidden"><div id="time-slots"></div><p id="availability-meta"></p><button id="slots-more" class="hidden">Показать ещё 24</button></section>
       <section id="booking-section" class="hidden">
-        <form id="booking-form"><input id="name"/><input id="email"/><input id="startAt"/><input id="timezone"/><p id="form-error" class="hidden"></p></form>
+        <form id="booking-form"><input id="name"/><input id="email"/><input id="startAt"/><select id="timezone"><option value="Europe/Moscow">Europe/Moscow</option><option value="UTC">UTC</option></select><p id="form-error" class="hidden"></p></form>
         <div id="booking-result" class="hidden"></div>
       </section>
+      <section id="owner-section" class="hidden">
+        <form id="owner-form"><input type="hidden" id="owner-edit-id"/><input id="owner-title"/><input id="owner-slug"/><textarea id="owner-description"></textarea><input id="owner-duration"/><button id="owner-submit"></button><button id="owner-cancel"></button><p id="owner-form-error" class="hidden"></p><p id="owner-form-success" class="hidden"></p></form>
+        <div id="owner-list"></div>
+        <div id="owner-bookings"><div id="owner-bookings-list"></div></div>
+      </section>
+      <section id="benefits"></section>
+      <section id="faq"></section>
     </main>
     <div id="toast" class="toast hidden" role="status" aria-live="polite">Раздел владельца в разработке</div>
   `;
@@ -60,35 +72,26 @@ describe("Главная страница", () => {
     expect(numbers).toEqual(["1", "2", "3"]);
   });
 
-  it('клик "Я — владелец" показывает toast и скроллит к типам', async () => {
-    // динамический импорт после setupDom чтобы main.ts нашёл элементы
+  it('клик "Я — владелец" открывает секцию владельца (только для владельца)', async () => {
     vi.resetModules();
     await import("./main");
-    // даём init() отработать (микроделай)
     await vi.advanceTimersByTimeAsync(500);
 
     const ownerBtn = document.getElementById("owner-cta") as HTMLButtonElement;
-    const toast = document.getElementById("toast") as HTMLDivElement;
-    const target = document.getElementById(
-      "event-types-section",
-    ) as HTMLElement;
+    const ownerSection = document.getElementById("owner-section") as HTMLElement;
 
-    expect(toast.classList.contains("hidden")).toBe(true);
+    expect(ownerSection.classList.contains("hidden")).toBe(true);
+    expect(ownerBtn.textContent?.trim()).toBe("Я — владелец");
 
     ownerBtn.click();
+    await vi.advanceTimersByTimeAsync(400);
 
-    expect(toast.classList.contains("hidden")).toBe(false);
-    expect(toast.getAttribute("role")).toBe("status");
+    expect(ownerSection.classList.contains("hidden")).toBe(false);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 
-    // toast скрывается через 3с
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(toast.classList.contains("hidden")).toBe(true);
-
-    // чтобы не мешал другим тестам — проверяем что скролл был вызван на целевой секции
-    expect(
-      target.scrollIntoView as unknown as ReturnType<typeof vi.fn>,
-    ).toBeDefined();
+    // повторный клик — выход
+    ownerBtn.click();
+    expect(ownerSection.classList.contains("hidden")).toBe(true);
   });
 
   it('клик "Выбрать время" скроллит к #event-types-section', async () => {

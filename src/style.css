@@ -256,7 +256,9 @@ h2 {
   font-size: 13px;
   color: var(--muted);
 }
-.field input {
+.field input,
+.field select,
+.field textarea {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -299,6 +301,38 @@ h2 {
 }
 .hidden {
   display: none !important;
+}
+
+#owner-section {
+  margin-top: 28px;
+}
+#benefits,
+#faq {
+  margin-top: 28px;
+}
+#faq details {
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+#faq details summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+#faq details[open] summary {
+  margin-bottom: 8px;
+}
+#owner-list .owner-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.owner-actions {
+  display: flex;
+  gap: 8px;
+}
+.owner-actions .btn {
+  padding: 6px 10px;
+  font-size: 13px;
 }
 
 .footer {

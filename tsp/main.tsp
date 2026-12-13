@@ -125,7 +125,13 @@ namespace PublicEventTypes {
     @path slug: string
   ): EventType;
 
-  /** Get available time slots */
+  /**
+   * Get available time slots.
+   * Окно записи: [now, anchor + 14 календарных дней), anchor = ближайший 18:00 в Europe/Moscow
+   * (сегодня 18:00 если now < сегодня 18:00, иначе завтра 18:00). Рабочие часы 09:00-18:00 пн-пт
+   * в Europe/Moscow, шаг 15 мин единый, длительность = EventType.durationMinutes, from/to клипаются к окну.
+   * Занятые/пересекающиеся по ownerId слоты исключаются, гостю слоты показываются в его timezone.
+   */
   @get
   @route("/{slug}/availability")
   op getAvailability(
@@ -143,7 +149,11 @@ namespace PublicEventTypes {
 @route("/public/bookings")
 namespace PublicBookings {
 
-  /** Create a booking without guest registration */
+  /**
+   * Create a booking without guest registration.
+   * Проверка пересечения по ownerId в момент подтверждения: кто первый подтвердил — тот забронировал.
+   * Слот должен быть из Availability (окно, сетка 15 мин, 09-18 MSK), иначе 400; пересечение — 409.
+   */
   @post
   op create(
     @body request: CreateBookingRequest

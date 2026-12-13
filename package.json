@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@hey-api/openapi-ts": "^0.99.0",
     "@testing-library/dom": "^10.4.2",
     "@typespec/compiler": "^1.19.0",
     "@typespec/http": "^1.19.0",
