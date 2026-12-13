@@ -10,11 +10,14 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typespec:compile": "tsp compile ./tsp/main.tsp",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "smoke": "npm run build && node scripts/smoke-test.mjs",
     "smoke:preview": "node scripts/smoke-test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@testing-library/dom": "^10.4.2",
     "@typespec/compiler": "^1.19.0",
     "@typespec/http": "^1.19.0",
     "@typespec/openapi3": "^1.19.0",
@@ -24,9 +27,11 @@
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-unused-imports": "^4.4.1",
     "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
     "prettier": "^3.10.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vitest": "^3.2.7"
   }
 }
