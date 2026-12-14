@@ -17,8 +17,12 @@ import type { EventType, TimeSlot } from "./types";
 
 const el = {
   eventTypes: document.getElementById("event-types") as HTMLDivElement,
-  availabilitySection: document.getElementById("availability-section") as HTMLElement,
-  availabilityMeta: document.getElementById("availability-meta") as HTMLParagraphElement,
+  availabilitySection: document.getElementById(
+    "availability-section",
+  ) as HTMLElement,
+  availabilityMeta: document.getElementById(
+    "availability-meta",
+  ) as HTMLParagraphElement,
   timeSlots: document.getElementById("time-slots") as HTMLDivElement,
   slotsMore: document.getElementById("slots-more") as HTMLButtonElement | null,
   bookingSection: document.getElementById("booking-section") as HTMLElement,
@@ -32,20 +36,38 @@ const el = {
   ownerCta: document.getElementById("owner-cta") as HTMLButtonElement | null,
   ctaBook: document.getElementById("cta-book") as HTMLAnchorElement | null,
   toast: document.getElementById("toast") as HTMLDivElement | null,
-  eventTypesSection: document.getElementById("event-types-section") as HTMLElement | null,
+  eventTypesSection: document.getElementById(
+    "event-types-section",
+  ) as HTMLElement | null,
   ownerSection: document.getElementById("owner-section") as HTMLElement | null,
   ownerForm: document.getElementById("owner-form") as HTMLFormElement | null,
-  ownerEditId: document.getElementById("owner-edit-id") as HTMLInputElement | null,
+  ownerEditId: document.getElementById(
+    "owner-edit-id",
+  ) as HTMLInputElement | null,
   ownerTitle: document.getElementById("owner-title") as HTMLInputElement | null,
   ownerSlug: document.getElementById("owner-slug") as HTMLInputElement | null,
-  ownerDescription: document.getElementById("owner-description") as HTMLTextAreaElement | null,
-  ownerDuration: document.getElementById("owner-duration") as HTMLInputElement | null,
-  ownerSubmit: document.getElementById("owner-submit") as HTMLButtonElement | null,
-  ownerCancel: document.getElementById("owner-cancel") as HTMLButtonElement | null,
-  ownerFormError: document.getElementById("owner-form-error") as HTMLParagraphElement | null,
-  ownerFormSuccess: document.getElementById("owner-form-success") as HTMLParagraphElement | null,
+  ownerDescription: document.getElementById(
+    "owner-description",
+  ) as HTMLTextAreaElement | null,
+  ownerDuration: document.getElementById(
+    "owner-duration",
+  ) as HTMLInputElement | null,
+  ownerSubmit: document.getElementById(
+    "owner-submit",
+  ) as HTMLButtonElement | null,
+  ownerCancel: document.getElementById(
+    "owner-cancel",
+  ) as HTMLButtonElement | null,
+  ownerFormError: document.getElementById(
+    "owner-form-error",
+  ) as HTMLParagraphElement | null,
+  ownerFormSuccess: document.getElementById(
+    "owner-form-success",
+  ) as HTMLParagraphElement | null,
   ownerList: document.getElementById("owner-list") as HTMLDivElement | null,
-  ownerBookingsList: document.getElementById("owner-bookings-list") as HTMLDivElement | null,
+  ownerBookingsList: document.getElementById(
+    "owner-bookings-list",
+  ) as HTMLDivElement | null,
 };
 
 let selectedEventType: EventType | null = null;
@@ -55,7 +77,10 @@ let allSlots: TimeSlot[] = [];
 let shownCount = 24;
 
 function formatSlot(slot: TimeSlot, timeZone?: string): string {
-  const tz = timeZone ?? el.timezone.value ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tz =
+    timeZone ??
+    el.timezone.value ??
+    Intl.DateTimeFormat().resolvedOptions().timeZone;
   const start = new Date(slot.startAt);
   const end = new Date(slot.endAt);
   const date = start.toLocaleDateString("ru-RU", {
@@ -88,7 +113,10 @@ function renderEventTypes(types: EventType[]): void {
   }
 }
 
-async function selectEventType(et: EventType, card: HTMLElement): Promise<void> {
+async function selectEventType(
+  et: EventType,
+  card: HTMLElement,
+): Promise<void> {
   selectedEventType = et;
   selectedSlot = null;
 
@@ -120,7 +148,8 @@ async function selectEventType(et: EventType, card: HTMLElement): Promise<void> 
 function renderSlots(): void {
   el.timeSlots.innerHTML = "";
   if (allSlots.length === 0) {
-    el.timeSlots.innerHTML = "<p class='muted'>Нет доступных слотов на ближайшую неделю</p>";
+    el.timeSlots.innerHTML =
+      "<p class='muted'>Нет доступных слотов на ближайшую неделю</p>";
     el.slotsMore?.classList.add("hidden");
     return;
   }
@@ -203,7 +232,12 @@ el.form.addEventListener("submit", async (e) => {
     // refresh availability to hide booked slot
     if (selectedEventType) {
       const now = new Date();
-      const slots = await fetchAvailability(selectedEventType.slug, now.toISOString(), new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000).toISOString(), el.timezone.value);
+      const slots = await fetchAvailability(
+        selectedEventType.slug,
+        now.toISOString(),
+        new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+        el.timezone.value,
+      );
       allSlots = slots;
       shownCount = 24;
       renderSlots();
@@ -275,8 +309,12 @@ async function refreshOwnerList(): Promise<void> {
           <button type="button" class="btn btn-secondary" data-delete="${et.id}">Удалить</button>
         </div>
       `;
-      card.querySelector<HTMLButtonElement>("[data-edit]")?.addEventListener("click", () => startEdit(et));
-      card.querySelector<HTMLButtonElement>("[data-delete]")?.addEventListener("click", () => handleDelete(et.id));
+      card
+        .querySelector<HTMLButtonElement>("[data-edit]")
+        ?.addEventListener("click", () => startEdit(et));
+      card
+        .querySelector<HTMLButtonElement>("[data-delete]")
+        ?.addEventListener("click", () => handleDelete(et.id));
       el.ownerList.appendChild(card);
     }
   } catch (e) {
@@ -294,29 +332,35 @@ async function refreshOwnerBookings(): Promise<void> {
     const bookings = await fetchOwnerBookings();
     el.ownerBookingsList.innerHTML = "";
     if (bookings.length === 0) {
-      el.ownerBookingsList.innerHTML = "<p class='muted'>Бронирований пока нет</p>";
+      el.ownerBookingsList.innerHTML =
+        "<p class='muted'>Бронирований пока нет</p>";
       return;
     }
     for (const b of bookings) {
       const card = document.createElement("article");
       card.className = "card owner-card";
-      const when = formatSlot({ startAt: b.startAt, endAt: b.endAt }, "Europe/Moscow");
+      const when = formatSlot(
+        { startAt: b.startAt, endAt: b.endAt },
+        "Europe/Moscow",
+      );
       card.innerHTML = `
         <h3>${b.attendee.name} (${b.attendee.email})</h3>
         <p class="muted">${when} · ${b.timezone} · ${b.status}</p>
         <div class="meta"><span class="tag">${b.eventTypeId}</span><span class="tag">${b.id}</span></div>
         ${b.status === "confirmed" ? `<button type="button" class="btn btn-secondary" data-cancel="${b.id}">Отменить</button>` : `<span class="tag inactive">отменено</span>`}
       `;
-      card.querySelector<HTMLButtonElement>("[data-cancel]")?.addEventListener("click", async () => {
-        if (!confirm("Отменить бронирование?")) return;
-        try {
-          await cancelOwnerBooking(b.id);
-          await refreshOwnerBookings();
-          showToast("Бронирование отменено");
-        } catch (err) {
-          alert((err as Error).message);
-        }
-      });
+      card
+        .querySelector<HTMLButtonElement>("[data-cancel]")
+        ?.addEventListener("click", async () => {
+          if (!confirm("Отменить бронирование?")) return;
+          try {
+            await cancelOwnerBooking(b.id);
+            await refreshOwnerBookings();
+            showToast("Бронирование отменено");
+          } catch (err) {
+            alert((err as Error).message);
+          }
+        });
       el.ownerBookingsList.appendChild(card);
     }
   } catch (e) {
@@ -325,7 +369,16 @@ async function refreshOwnerBookings(): Promise<void> {
 }
 
 function startEdit(et: EventType): void {
-  if (!el.ownerEditId || !el.ownerTitle || !el.ownerSlug || !el.ownerDescription || !el.ownerDuration || !el.ownerSubmit || !el.ownerCancel) return;
+  if (
+    !el.ownerEditId ||
+    !el.ownerTitle ||
+    !el.ownerSlug ||
+    !el.ownerDescription ||
+    !el.ownerDuration ||
+    !el.ownerSubmit ||
+    !el.ownerCancel
+  )
+    return;
   el.ownerEditId.value = et.id;
   el.ownerTitle.value = et.title;
   el.ownerSlug.value = et.slug;
@@ -338,7 +391,8 @@ function startEdit(et: EventType): void {
 }
 
 function resetOwnerForm(): void {
-  if (!el.ownerForm || !el.ownerEditId || !el.ownerSubmit || !el.ownerCancel) return;
+  if (!el.ownerForm || !el.ownerEditId || !el.ownerSubmit || !el.ownerCancel)
+    return;
   el.ownerForm.reset();
   el.ownerEditId.value = "";
   el.ownerSubmit.textContent = "Создать";
@@ -383,7 +437,15 @@ function initOwnerForm(): void {
 
   el.ownerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!el.ownerTitle || !el.ownerSlug || !el.ownerDuration || !el.ownerFormError || !el.ownerFormSuccess || !el.ownerEditId) return;
+    if (
+      !el.ownerTitle ||
+      !el.ownerSlug ||
+      !el.ownerDuration ||
+      !el.ownerFormError ||
+      !el.ownerFormSuccess ||
+      !el.ownerEditId
+    )
+      return;
     el.ownerFormError.classList.add("hidden");
     el.ownerFormSuccess.classList.add("hidden");
 
@@ -394,10 +456,20 @@ function initOwnerForm(): void {
 
     try {
       if (el.ownerEditId.value) {
-        await updateOwnerEventType(el.ownerEditId.value, { title, slug, description, durationMinutes });
+        await updateOwnerEventType(el.ownerEditId.value, {
+          title,
+          slug,
+          description,
+          durationMinutes,
+        });
         el.ownerFormSuccess.textContent = "Сохранено";
       } else {
-        await createOwnerEventType({ title, slug, description, durationMinutes });
+        await createOwnerEventType({
+          title,
+          slug,
+          description,
+          durationMinutes,
+        });
         el.ownerFormSuccess.textContent = "Создано";
       }
       el.ownerFormSuccess.classList.remove("hidden");
@@ -442,7 +514,9 @@ function initHeroActions(): void {
 
   el.timezone.addEventListener("change", async () => {
     if (selectedEventType) {
-      const card = document.querySelector<HTMLElement>(`.event-card[data-slug="${selectedEventType.slug}"]`);
+      const card = document.querySelector<HTMLElement>(
+        `.event-card[data-slug="${selectedEventType.slug}"]`,
+      );
       if (card) await selectEventType(selectedEventType, card);
     }
   });
@@ -457,7 +531,9 @@ async function init(): Promise<void> {
     await Promise.all([refreshOwnerList(), refreshOwnerBookings()]);
   }
   const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const optionExists = Array.from(el.timezone.options).some((o) => o.value === detected);
+  const optionExists = Array.from(el.timezone.options).some(
+    (o) => o.value === detected,
+  );
   el.timezone.value = optionExists ? detected : "Europe/Moscow";
 
   await refreshPublicTypes();

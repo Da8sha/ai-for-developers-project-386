@@ -11,7 +11,12 @@ import {
 } from "./mockData";
 import { createClient, createConfig } from "./sdk/client";
 import * as sdk from "./sdk/sdk.gen";
-import type { Booking, CreateBookingRequest, EventType, TimeSlot } from "./types";
+import type {
+  Booking,
+  CreateBookingRequest,
+  EventType,
+  TimeSlot,
+} from "./types";
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,7 +26,11 @@ let ownerMemory = false;
 
 export function isOwner(): boolean {
   try {
-    if (typeof localStorage !== "undefined" && localStorage.getItem(OWNER_TOKEN_KEY) === OWNER_TOKEN_VALUE) return true;
+    if (
+      typeof localStorage !== "undefined" &&
+      localStorage.getItem(OWNER_TOKEN_KEY) === OWNER_TOKEN_VALUE
+    )
+      return true;
   } catch {
     // ignore
   }
@@ -55,10 +64,13 @@ function validateTimezone(tz: string): void {
 // SDK client via /api proxy (fallback to mock on any fail)
 const sdkClient = createClient(createConfig({ baseUrl: "/api" }));
 
-async function trySdk<T>(fn: () => Promise<{ data?: T; error?: unknown; response?: Response }>): Promise<T | null> {
+async function trySdk<T>(
+  fn: () => Promise<{ data?: T; error?: unknown; response?: Response }>,
+): Promise<T | null> {
   try {
     const { data, error, response } = await fn();
-    if (error || !response?.ok || data === undefined) throw new Error(`SDK fail ${response?.status}`);
+    if (error || !response?.ok || data === undefined)
+      throw new Error(`SDK fail ${response?.status}`);
     return data as T;
   } catch (e) {
     console.warn("[api] SDK fallback to mock:", (e as Error).message);
@@ -71,7 +83,11 @@ async function trySdk<T>(fn: () => Promise<{ data?: T; error?: unknown; response
 export async function fetchEventTypes(): Promise<EventType[]> {
   const data = await trySdk<EventType[]>(() =>
     // SDK doesn't have public list, use direct fetch fallback via SDK? try owner list without auth? fallback to mock
-    Promise.resolve({ data: undefined, error: {}, response: { ok: false, status: 0 } as unknown as Response }),
+    Promise.resolve({
+      data: undefined,
+      error: {},
+      response: { ok: false, status: 0 } as unknown as Response,
+    }),
   );
   void data;
   await delay(250);
@@ -119,7 +135,12 @@ export async function createOwnerEventType(input: {
 
 export async function updateOwnerEventType(
   id: string,
-  patch: { title?: string; description?: string; slug?: string; durationMinutes?: number },
+  patch: {
+    title?: string;
+    description?: string;
+    slug?: string;
+    durationMinutes?: number;
+  },
 ): Promise<EventType> {
   assertOwner();
   const data = await trySdk<EventType>(() =>
@@ -166,7 +187,10 @@ export async function fetchOwnerBookings(): Promise<Booking[]> {
       headers: { Authorization: `Bearer ${OWNER_TOKEN_VALUE}` },
     } as never),
   );
-  if (data) return (data as { items: Booking[] }).items ?? (data as unknown as Booking[]);
+  if (data)
+    return (
+      (data as { items: Booking[] }).items ?? (data as unknown as Booking[])
+    );
   await delay(200);
   return [...bookings];
 }
@@ -208,17 +232,28 @@ export async function fetchAvailability(
     } as never),
   );
   if (data) {
-    const filtered = (data as TimeSlot[]).filter((slot) => !hasOverlap(et.ownerId, slot.startAt, slot.endAt));
+    const filtered = (data as TimeSlot[]).filter(
+      (slot) => !hasOverlap(et.ownerId, slot.startAt, slot.endAt),
+    );
     return filtered;
   }
 
   await delay(300);
-  const raw = generateTimeSlots(et.durationMinutes, { from, to, timezone, limit: 500 });
-  const filtered = raw.filter((slot) => !hasOverlap(et.ownerId, slot.startAt, slot.endAt));
+  const raw = generateTimeSlots(et.durationMinutes, {
+    from,
+    to,
+    timezone,
+    limit: 500,
+  });
+  const filtered = raw.filter(
+    (slot) => !hasOverlap(et.ownerId, slot.startAt, slot.endAt),
+  );
   return filtered;
 }
 
-export async function createBooking(req: CreateBookingRequest): Promise<Booking> {
+export async function createBooking(
+  req: CreateBookingRequest,
+): Promise<Booking> {
   const data = await trySdk<Booking>(() =>
     sdk.publicBookingsCreate({
       client: sdkClient,
@@ -236,7 +271,9 @@ export async function createBooking(req: CreateBookingRequest): Promise<Booking>
   const end = new Date(start.getTime() + et.durationMinutes * 60_000);
 
   const windowSlots = generateTimeSlots(et.durationMinutes, { limit: 500 });
-  const isValidSlot = windowSlots.some((s) => s.startAt === start.toISOString());
+  const isValidSlot = windowSlots.some(
+    (s) => s.startAt === start.toISOString(),
+  );
   if (!isValidSlot) {
     const probe = generateTimeSlots(et.durationMinutes, {
       from: new Date(start.getTime() - 24 * 60 * 60 * 1000).toISOString(),
@@ -244,12 +281,16 @@ export async function createBooking(req: CreateBookingRequest): Promise<Booking>
       limit: 500,
     });
     if (!probe.some((s) => s.startAt === start.toISOString())) {
-      throw new Error("Slot not available: вне окна, сетки 15 мин или 09-18 MSK пн-пт");
+      throw new Error(
+        "Slot not available: вне окна, сетки 15 мин или 09-18 MSK пн-пт",
+      );
     }
   }
 
   if (hasOverlap(et.ownerId, start.toISOString(), end.toISOString())) {
-    throw new Error("Slot already booked: пересекается с существующим бронированием владельца");
+    throw new Error(
+      "Slot already booked: пересекается с существующим бронированием владельца",
+    );
   }
 
   const booking: Booking = {

@@ -84,28 +84,56 @@ export function slugify(title: string): string {
     .replace(/-+/g, "-");
   // транслит а-я -> латиница упрощенно: оставляем как есть и заменим на -
   // если остались кириллица — заменим на -
-  s = s.replace(/[а-я]+/g, (m) => m.split("").map(() => "-").join("")).replace(/-+/g, "-").replace(/^-+|-+$/g, "");
+  s = s
+    .replace(/[а-я]+/g, (m) =>
+      m
+        .split("")
+        .map(() => "-")
+        .join(""),
+    )
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
   if (!s) s = `event-${Math.random().toString(36).slice(2, 6)}`;
   // оставляем только a-z0-9-
-  s = s.replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "");
+  s = s
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
   if (!s) s = `event-${Math.random().toString(36).slice(2, 6)}`;
   return s.slice(0, 64);
 }
 
-function validateEventTypeInput(input: { title: string; slug: string; durationMinutes: number }): void {
-  if (!input.title || input.title.trim().length === 0) throw new Error("Название обязательно");
-  if (input.title.trim().length > 100) throw new Error("Название до 100 символов");
-  if (!input.slug || !/^[a-z0-9-]{1,64}$/.test(input.slug)) throw new Error("Slug: 1-64 символа a-z 0-9 -");
-  if (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 5 || input.durationMinutes > 480)
+function validateEventTypeInput(input: {
+  title: string;
+  slug: string;
+  durationMinutes: number;
+}): void {
+  if (!input.title || input.title.trim().length === 0)
+    throw new Error("Название обязательно");
+  if (input.title.trim().length > 100)
+    throw new Error("Название до 100 символов");
+  if (!input.slug || !/^[a-z0-9-]{1,64}$/.test(input.slug))
+    throw new Error("Slug: 1-64 символа a-z 0-9 -");
+  if (
+    !Number.isInteger(input.durationMinutes) ||
+    input.durationMinutes < 5 ||
+    input.durationMinutes > 480
+  )
     throw new Error("Длительность 5..480 минут");
 }
 
-export function createEventType(input: { title: string; description?: string; slug: string; durationMinutes: number }): EventType {
+export function createEventType(input: {
+  title: string;
+  description?: string;
+  slug: string;
+  durationMinutes: number;
+}): EventType {
   const title = input.title.trim();
   const slug = input.slug.trim().toLowerCase();
   const durationMinutes = input.durationMinutes;
   validateEventTypeInput({ title, slug, durationMinutes });
-  if (eventTypes.some((e) => e.slug === slug)) throw new Error("Slug already exists");
+  if (eventTypes.some((e) => e.slug === slug))
+    throw new Error("Slug already exists");
   const now = new Date().toISOString();
   const et: EventType = {
     id: `evt_${Math.random().toString(36).slice(2, 8)}`,
@@ -125,16 +153,30 @@ export function createEventType(input: { title: string; description?: string; sl
 
 export function updateEventType(
   id: string,
-  patch: { title?: string; description?: string; slug?: string; durationMinutes?: number },
+  patch: {
+    title?: string;
+    description?: string;
+    slug?: string;
+    durationMinutes?: number;
+  },
 ): EventType {
   const et = eventTypes.find((e) => e.id === id);
   if (!et) throw new Error("Event type not found");
   const nextTitle = patch.title !== undefined ? patch.title.trim() : et.title;
-  const nextSlug = patch.slug !== undefined ? patch.slug.trim().toLowerCase() : et.slug;
+  const nextSlug =
+    patch.slug !== undefined ? patch.slug.trim().toLowerCase() : et.slug;
   const nextDuration = patch.durationMinutes ?? et.durationMinutes;
-  const nextDescription = patch.description !== undefined ? patch.description.trim() || undefined : et.description;
-  validateEventTypeInput({ title: nextTitle, slug: nextSlug, durationMinutes: nextDuration });
-  if (nextSlug !== et.slug && eventTypes.some((e) => e.slug === nextSlug)) throw new Error("Slug already exists");
+  const nextDescription =
+    patch.description !== undefined
+      ? patch.description.trim() || undefined
+      : et.description;
+  validateEventTypeInput({
+    title: nextTitle,
+    slug: nextSlug,
+    durationMinutes: nextDuration,
+  });
+  if (nextSlug !== et.slug && eventTypes.some((e) => e.slug === nextSlug))
+    throw new Error("Slug already exists");
   et.title = nextTitle;
   et.slug = nextSlug;
   et.durationMinutes = nextDuration;
@@ -152,7 +194,11 @@ export function deleteEventType(id: string): void {
 }
 
 export function resetEventTypes(): void {
-  eventTypes.splice(0, eventTypes.length, ...DEFAULT_EVENT_TYPES.map((e) => ({ ...e })));
+  eventTypes.splice(
+    0,
+    eventTypes.length,
+    ...DEFAULT_EVENT_TYPES.map((e) => ({ ...e })),
+  );
   saveEventTypes();
 }
 
@@ -187,14 +233,33 @@ function saveBookings(): void {
 
 export const bookings: Booking[] = loadBookings();
 
-export function isOverlapping(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
+export function isOverlapping(
+  aStart: number,
+  aEnd: number,
+  bStart: number,
+  bEnd: number,
+): boolean {
   return aStart < bEnd && aEnd > bStart;
 }
 
-export function hasOverlap(ownerId: string, startAt: string, endAt: string): boolean {
+export function hasOverlap(
+  ownerId: string,
+  startAt: string,
+  endAt: string,
+): boolean {
   const s = new Date(startAt).getTime();
   const e = new Date(endAt).getTime();
-  return bookings.some((b) => b.ownerId === ownerId && b.status === "confirmed" && isOverlapping(s, e, new Date(b.startAt).getTime(), new Date(b.endAt).getTime()));
+  return bookings.some(
+    (b) =>
+      b.ownerId === ownerId &&
+      b.status === "confirmed" &&
+      isOverlapping(
+        s,
+        e,
+        new Date(b.startAt).getTime(),
+        new Date(b.endAt).getTime(),
+      ),
+  );
 }
 
 export function addBooking(booking: Booking): void {
@@ -220,7 +285,14 @@ export function cancelBooking(id: string): Booking {
 function getWallParts(
   date: Date,
   timeZone: string,
-): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+} {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
@@ -259,7 +331,14 @@ export function wallTimeToUtc(
   let utcMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
   for (let i = 0; i < 4; i++) {
     const parts = getWallParts(new Date(utcMs), timeZone);
-    const currentMs = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+    const currentMs = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+    );
     const targetMs = Date.UTC(year, month - 1, day, hour, minute, 0);
     const delta = targetMs - currentMs;
     if (delta === 0) break;
@@ -278,23 +357,51 @@ function addDays(date: Date, days: number): Date {
  */
 export function getAnchor(now: Date): Date {
   const parts = getWallParts(now, OWNER_TIMEZONE);
-  let anchor = wallTimeToUtc(parts.year, parts.month, parts.day, 18, 0, OWNER_TIMEZONE);
+  let anchor = wallTimeToUtc(
+    parts.year,
+    parts.month,
+    parts.day,
+    18,
+    0,
+    OWNER_TIMEZONE,
+  );
   if (now >= anchor) {
     // завтра 18:00
-    const tomorrow = addDays(new Date(Date.UTC(parts.year, parts.month - 1, parts.day)), 1);
+    const tomorrow = addDays(
+      new Date(Date.UTC(parts.year, parts.month - 1, parts.day)),
+      1,
+    );
     const tp = getWallParts(tomorrow, OWNER_TIMEZONE);
     // проще: добавить 1 календарный день в зоне владельца
     // Вычисляем завтрашний Y-M-D в зоне владельца
-    const utcMidnight = wallTimeToUtc(parts.year, parts.month, parts.day, 0, 0, OWNER_TIMEZONE);
+    const utcMidnight = wallTimeToUtc(
+      parts.year,
+      parts.month,
+      parts.day,
+      0,
+      0,
+      OWNER_TIMEZONE,
+    );
     const nextDayUtc = addDays(utcMidnight, 1);
     const nextParts = getWallParts(nextDayUtc, OWNER_TIMEZONE);
     void tp;
-    anchor = wallTimeToUtc(nextParts.year, nextParts.month, nextParts.day, 18, 0, OWNER_TIMEZONE);
+    anchor = wallTimeToUtc(
+      nextParts.year,
+      nextParts.month,
+      nextParts.day,
+      18,
+      0,
+      OWNER_TIMEZONE,
+    );
   }
   return anchor;
 }
 
-export function getBookingWindow(now = new Date()): { start: Date; end: Date; anchor: Date } {
+export function getBookingWindow(now = new Date()): {
+  start: Date;
+  end: Date;
+  anchor: Date;
+} {
   const anchor = getAnchor(now);
   const end = addDays(anchor, BOOKING_WINDOW_DAYS);
   return { start: now, end, anchor };
@@ -369,7 +476,14 @@ export function generateTimeSlots(
   // Находим стартовый календарный день в зоне владельца
   const startParts = getWallParts(effectiveFrom, OWNER_TIMEZONE);
   // Начинаем с полуночи этого дня в зоне владельца
-  let cursorUtc = wallTimeToUtc(startParts.year, startParts.month, startParts.day, 0, 0, OWNER_TIMEZONE);
+  let cursorUtc = wallTimeToUtc(
+    startParts.year,
+    startParts.month,
+    startParts.day,
+    0,
+    0,
+    OWNER_TIMEZONE,
+  );
 
   // Чтобы не итерировать бесконечно — максимум 30 итераций дней (14 + запас)
   for (let dayIter = 0; dayIter < 30; dayIter++) {
@@ -383,7 +497,11 @@ export function generateTimeSlots(
     if (dayMidnightUtc >= effectiveTo) break;
 
     if (!isWeekend(y, m, d)) {
-      for (let minutes = OWNER_WORK_START_MINUTES; minutes < OWNER_WORK_END_MINUTES; minutes += SLOT_STEP_MINUTES) {
+      for (
+        let minutes = OWNER_WORK_START_MINUTES;
+        minutes < OWNER_WORK_END_MINUTES;
+        minutes += SLOT_STEP_MINUTES
+      ) {
         const hour = Math.floor(minutes / 60);
         const minute = minutes % 60;
         if (minutes + durationMinutes > OWNER_WORK_END_MINUTES) break;
@@ -394,7 +512,10 @@ export function generateTimeSlots(
         const endUtc = new Date(startUtc.getTime() + durationMinutes * 60_000);
         if (endUtc > effectiveTo) continue;
         // end должен быть <= 18:00 уже проверено через minutes+duration
-        slots.push({ startAt: startUtc.toISOString(), endAt: endUtc.toISOString() });
+        slots.push({
+          startAt: startUtc.toISOString(),
+          endAt: endUtc.toISOString(),
+        });
         if (slots.length >= limit) return slots;
       }
     }

@@ -18,7 +18,7 @@ paths:
           in: query
           required: false
           schema:
-            $ref: '#/components/schemas/BookingStatus'
+            $ref: "#/components/schemas/BookingStatus"
           explode: false
         - name: from
           in: query
@@ -47,12 +47,12 @@ paths:
             format: int32
           explode: false
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BookingListResponse'
+                $ref: "#/components/schemas/BookingListResponse"
   /owner/bookings/{bookingId}:
     get:
       operationId: OwnerBookings_get
@@ -69,12 +69,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Booking'
+                $ref: "#/components/schemas/Booking"
     delete:
       operationId: OwnerBookings_cancel
       description: Cancel booking
@@ -90,12 +90,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Booking'
+                $ref: "#/components/schemas/Booking"
   /owner/event-types:
     get:
       operationId: OwnerEventTypes_list
@@ -107,14 +107,14 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/EventType'
+                  $ref: "#/components/schemas/EventType"
     post:
       operationId: OwnerEventTypes_create
       description: Create a new event type
@@ -125,18 +125,18 @@ paths:
           schema:
             type: string
       responses:
-        '201':
+        "201":
           description: The request has succeeded and a new resource has been created as a result.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventType'
+                $ref: "#/components/schemas/EventType"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateEventTypeRequest'
+              $ref: "#/components/schemas/CreateEventTypeRequest"
   /owner/event-types/{eventTypeId}:
     get:
       operationId: OwnerEventTypes_get
@@ -153,12 +153,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventType'
+                $ref: "#/components/schemas/EventType"
     patch:
       operationId: OwnerEventTypes_update
       description: Update event type
@@ -174,18 +174,18 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventType'
+                $ref: "#/components/schemas/EventType"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateEventTypeRequest'
+              $ref: "#/components/schemas/UpdateEventTypeRequest"
     delete:
       operationId: OwnerEventTypes_delete
       description: Delete event type
@@ -201,26 +201,26 @@ paths:
           schema:
             type: string
       responses:
-        '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
+        "204":
+          description: "There is no content to send for this request, but the headers may be useful. "
   /public/bookings:
     post:
       operationId: PublicBookings_create
       description: Create a booking without guest registration
       parameters: []
       responses:
-        '201':
+        "201":
           description: The request has succeeded and a new resource has been created as a result.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Booking'
+                $ref: "#/components/schemas/Booking"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateBookingRequest'
+              $ref: "#/components/schemas/CreateBookingRequest"
   /public/event-types/{slug}:
     get:
       operationId: PublicEventTypes_getBySlug
@@ -232,12 +232,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventType'
+                $ref: "#/components/schemas/EventType"
   /public/event-types/{slug}/availability:
     get:
       operationId: PublicEventTypes_getAvailability
@@ -267,14 +267,14 @@ paths:
             type: string
           explode: false
       responses:
-        '200':
+        "200":
           description: The request has succeeded.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/TimeSlot'
+                  $ref: "#/components/schemas/TimeSlot"
 components:
   schemas:
     Attendee:
@@ -307,7 +307,7 @@ components:
         ownerId:
           type: string
         attendee:
-          $ref: '#/components/schemas/Attendee'
+          $ref: "#/components/schemas/Attendee"
         startAt:
           type: string
         endAt:
@@ -315,7 +315,7 @@ components:
         timezone:
           type: string
         status:
-          $ref: '#/components/schemas/BookingStatus'
+          $ref: "#/components/schemas/BookingStatus"
         createdAt:
           type: string
     BookingListResponse:
@@ -327,7 +327,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Booking'
+            $ref: "#/components/schemas/Booking"
         total:
           type: integer
           format: int32
@@ -347,7 +347,7 @@ components:
         eventTypeSlug:
           type: string
         attendee:
-          $ref: '#/components/schemas/Attendee'
+          $ref: "#/components/schemas/Attendee"
         startAt:
           type: string
           description: Selected start time in ISO 8601 format
@@ -410,7 +410,7 @@ components:
           type: integer
           format: int32
         status:
-          $ref: '#/components/schemas/EventTypeStatus'
+          $ref: "#/components/schemas/EventTypeStatus"
         createdAt:
           type: string
         updatedAt:
@@ -443,7 +443,7 @@ components:
           type: integer
           format: int32
         status:
-          $ref: '#/components/schemas/EventTypeStatus'
+          $ref: "#/components/schemas/EventTypeStatus"
 servers:
   - url: http://localhost:3000
     description: Development server

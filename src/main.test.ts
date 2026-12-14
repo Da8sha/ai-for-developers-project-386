@@ -78,7 +78,9 @@ describe("Главная страница", () => {
     await vi.advanceTimersByTimeAsync(500);
 
     const ownerBtn = document.getElementById("owner-cta") as HTMLButtonElement;
-    const ownerSection = document.getElementById("owner-section") as HTMLElement;
+    const ownerSection = document.getElementById(
+      "owner-section",
+    ) as HTMLElement;
 
     expect(ownerSection.classList.contains("hidden")).toBe(true);
     expect(ownerBtn.textContent?.trim()).toBe("Я — владелец");

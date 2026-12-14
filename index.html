@@ -63,7 +63,9 @@
         <h2>Доступное время</h2>
         <p id="availability-meta" class="muted"></p>
         <div id="time-slots" class="slots"></div>
-        <button type="button" class="btn btn-secondary hidden" id="slots-more">Показать ещё 24</button>
+        <button type="button" class="btn btn-secondary hidden" id="slots-more">
+          Показать ещё 24
+        </button>
       </section>
 
       <section id="booking-section" class="hidden">
@@ -121,32 +123,76 @@
 
       <section id="owner-section" class="hidden">
         <h2>Управление типами событий (владелец)</h2>
-        <p class="muted">Доступно только владельцу. Создавайте и редактируйте типы встреч.</p>
+        <p class="muted">
+          Доступно только владельцу. Создавайте и редактируйте типы встреч.
+        </p>
         <form id="owner-form" class="card form-card">
           <input type="hidden" id="owner-edit-id" />
           <div class="field">
             <label for="owner-title">Название *</label>
-            <input id="owner-title" type="text" required placeholder="Например: 30 мин звонок" maxlength="100" />
+            <input
+              id="owner-title"
+              type="text"
+              required
+              placeholder="Например: 30 мин звонок"
+              maxlength="100"
+            />
           </div>
           <div class="field">
             <label for="owner-slug">Slug (ID) *</label>
-            <input id="owner-slug" type="text" required placeholder="30min-call" pattern="[a-z0-9-]{1,64}" />
-            <span class="muted" style="font-size: 12px">Автоген из названия, можно редактировать. Только a-z 0-9 -</span>
+            <input
+              id="owner-slug"
+              type="text"
+              required
+              placeholder="30min-call"
+              pattern="[a-z0-9-]{1,64}"
+            />
+            <span class="muted" style="font-size: 12px"
+              >Автоген из названия, можно редактировать. Только a-z 0-9 -</span
+            >
           </div>
           <div class="field">
             <label for="owner-description">Описание</label>
-            <textarea id="owner-description" rows="2" placeholder="Короткое описание" style="padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px"></textarea>
+            <textarea
+              id="owner-description"
+              rows="2"
+              placeholder="Короткое описание"
+              style="
+                padding: 8px 10px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-family: inherit;
+                font-size: 14px;
+              "
+            ></textarea>
           </div>
           <div class="field">
             <label for="owner-duration">Длительность, минут *</label>
-            <input id="owner-duration" type="number" required min="5" max="480" placeholder="30" />
+            <input
+              id="owner-duration"
+              type="number"
+              required
+              min="5"
+              max="480"
+              placeholder="30"
+            />
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <button type="submit" class="btn" id="owner-submit">Создать</button>
-            <button type="button" class="btn btn-secondary hidden" id="owner-cancel">Отмена</button>
+            <button
+              type="button"
+              class="btn btn-secondary hidden"
+              id="owner-cancel"
+            >
+              Отмена
+            </button>
           </div>
           <p id="owner-form-error" class="error hidden"></p>
-          <p id="owner-form-success" class="success hidden" style="font-size: 13px"></p>
+          <p
+            id="owner-form-success"
+            class="success hidden"
+            style="font-size: 13px"
+          ></p>
         </form>
         <div id="owner-list" class="cards" style="margin-top: 16px"></div>
         <div id="owner-bookings" style="margin-top: 24px">
@@ -158,17 +204,49 @@
       <section id="benefits">
         <h2>Преимущества</h2>
         <div class="steps">
-          <article class="card step"><div class="step-number">✓</div><h3>Без регистрации</h3><p class="muted">Гость бронирует по имени и email — без аккаунта</p></article>
-          <article class="card step"><div class="step-number">◷</div><h3>Таймзона гостя</h3><p class="muted">Слоты показываются в вашей таймзоне, хранение в UTC</p></article>
-          <article class="card step"><div class="step-number">⚡</div><h3>Анти-овербукинг</h3><p class="muted">Пересекающиеся брони по владельцу блокируются</p></article>
+          <article class="card step">
+            <div class="step-number">✓</div>
+            <h3>Без регистрации</h3>
+            <p class="muted">Гость бронирует по имени и email — без аккаунта</p>
+          </article>
+          <article class="card step">
+            <div class="step-number">◷</div>
+            <h3>Таймзона гостя</h3>
+            <p class="muted">
+              Слоты показываются в вашей таймзоне, хранение в UTC
+            </p>
+          </article>
+          <article class="card step">
+            <div class="step-number">⚡</div>
+            <h3>Анти-овербукинг</h3>
+            <p class="muted">Пересекающиеся брони по владельцу блокируются</p>
+          </article>
         </div>
       </section>
 
       <section id="faq">
         <h2>FAQ</h2>
-        <details class="card"><summary>Сколько длится встреча?</summary><p class="muted">Длительность берётся из типа события: 15, 30 или 60 минут, задаётся владельцем.</p></details>
-        <details class="card"><summary>Как отменить бронирование?</summary><p class="muted">Владелец отменяет в разделе «Я — владелец» → Бронирования, без email подтверждения.</p></details>
-        <details class="card"><summary>В какой таймзоне слоты?</summary><p class="muted">Генерация 09:00–18:00 пн-пт в Europe/Moscow, отображение — в вашей выбранной таймзоне.</p></details>
+        <details class="card">
+          <summary>Сколько длится встреча?</summary>
+          <p class="muted">
+            Длительность берётся из типа события: 15, 30 или 60 минут, задаётся
+            владельцем.
+          </p>
+        </details>
+        <details class="card">
+          <summary>Как отменить бронирование?</summary>
+          <p class="muted">
+            Владелец отменяет в разделе «Я — владелец» → Бронирования, без email
+            подтверждения.
+          </p>
+        </details>
+        <details class="card">
+          <summary>В какой таймзоне слоты?</summary>
+          <p class="muted">
+            Генерация 09:00–18:00 пн-пт в Europe/Moscow, отображение — в вашей
+            выбранной таймзоне.
+          </p>
+        </details>
       </section>
     </main>
 
