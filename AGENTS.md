@@ -2,10 +2,32 @@
 
 ## Stack & layout
 
-- Vite 6 + TypeScript 5.9 + vanilla JS frontend. No backend — `src/api.ts` fetches `/api/*` (proxied to `localhost:3000` in `vite.config.ts`).
+- Vite 6 + TypeScript 5.9 + vanilla JS frontend. No backend — `src/api.ts` fetches `/api/*` (proxied to `localhost:3000` in `vite.config.ts`) via generated SDK.
 - Entrypoints: `index.html` → `src/main.ts` → `src/api.ts`, `src/types.ts`, `src/mockData.ts`. `src/style.css` only styles.
-- API contract: `tsp/main.tsp` (TypeSpec) → compile with `npm run typespec:compile` (not used at runtime yet, frontend uses `mockData` fallback).
+- API contract: `tsp/main.tsp` (TypeSpec) → `tsp-output/openapi/openapi.yaml` (OpenAPI 3) → `src/sdk/**` (client SDK).
 - Build: `tsc --noEmit && vite build` → `dist/`. Preview on `4173` (`host: 127.0.0.1`, `strictPort`).
+
+## Generated files — do not edit manually
+
+- `tsp-output/` — OpenAPI YAML generated from `tsp/main.tsp` by `npm run typespec:compile`.
+- `src/sdk/` — TypeScript SDK generated from `tsp-output/openapi/openapi.yaml` by `npm run codegen:sdk` (`@hey-api/openapi-ts`). Config in `openapi-ts.config.ts`.
+
+Regenerate everything with one command:
+
+```bash
+npm run generate          # = typespec:compile + codegen:sdk
+# or
+mise run generate
+```
+
+Check that generated files are up-to-date (CI does this):
+
+```bash
+npm run generate:check    # generate + git diff --exit-code
+mise run generate:check
+```
+
+Never edit `src/sdk/**` or `tsp-output/**` by hand — change `tsp/main.tsp` and re-run `generate`.
 
 ## Commands (verified)
 
