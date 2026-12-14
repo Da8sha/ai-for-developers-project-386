@@ -62,6 +62,7 @@ Never edit `src/sdk/**` or `tsp-output/**` by hand — change `tsp/main.tsp` and
 
 - Node 26 required (see `mise.toml` and `README` without-mise variant).
 - `mise.toml` tasks mirror npm scripts (`dev`, `build`, `preview`, `typecheck`, `smoke`, `smoke:preview`). Prefer `mise run <task>` when mise is active.
+- Commits: Conventional Commits (`feat`/`fix`/`docs`/`chore`/…​), scope опционален. Русский в `subject` разрешён (см. `commitlint.config.js` — `subject-case` отключён). Проверка — `.github/workflows/commitlint.yml` (вариант А, только CI). Релизы — `.github/workflows/release-please.yml` (`release-type: node`) на `push` в `main`.
 
 ## Agent skills
 
