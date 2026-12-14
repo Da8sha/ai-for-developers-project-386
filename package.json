@@ -8,6 +8,7 @@
     "server": "tsx server/index.ts",
     "server:dev": "tsx watch server/index.ts",
     "build": "tsc --noEmit && vite build",
+    "build:server": "tsc -p tsconfig.server.json",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -24,6 +25,10 @@
     "smoke": "npm run build && node scripts/smoke-test.mjs",
     "smoke:preview": "node scripts/smoke-test.mjs"
   },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0"
+  },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
@@ -38,13 +43,11 @@
     "@typespec/http": "^1.19.0",
     "@typespec/openapi3": "^1.19.0",
     "concurrently": "^10.1.0",
-    "cors": "^2.8.6",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-unused-imports": "^4.4.1",
-    "express": "^5.3.0",
     "globals": "^16.5.0",
     "jsdom": "^26.1.0",
     "prettier": "^3.10.2",

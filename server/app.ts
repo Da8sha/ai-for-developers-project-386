@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import cors from "cors";
 import express from "express";
 
@@ -245,6 +248,32 @@ export function createApp(): express.Express {
   app.use(router);
 
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
+
+  // Serve frontend static from dist/ when present (production Docker)
+  const distCandidates = [
+    path.resolve("dist"),
+    path.resolve(process.cwd(), "dist"),
+  ];
+  // file-relative fallback for compiled output (dist/server/server/app.js -> ../../)
+  try {
+    const fileDir = path.dirname(new URL(import.meta.url).pathname);
+    // Windows: /S:/... -> S:/...
+    const normalized = fileDir.replace(/^\/([A-Z]:)/, "$1");
+    distCandidates.push(path.resolve(normalized, "../../dist"));
+    distCandidates.push(path.resolve(normalized, "../../../dist"));
+  } catch {
+    // ignore
+  }
+  const distPath = distCandidates.find(
+    (p) => fs.existsSync(p) && fs.existsSync(path.join(p, "index.html")),
+  );
+  if (distPath) {
+    app.use(express.static(distPath));
+    app.get("/*splat", (req, res, next) => {
+      if (req.path.startsWith("/api") || req.path === "/health") return next();
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
 
   return app;
 }
