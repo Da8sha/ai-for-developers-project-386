@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const PREVIEW_PORT = 4173;
+const PREVIEW_PORT = Number(process.env.PORT ?? 4173);
 const PREVIEW_HOST = "127.0.0.1";
 const URL = `http://${PREVIEW_HOST}:${PREVIEW_PORT}/`;
 const TIMEOUT_MS = 15000;
