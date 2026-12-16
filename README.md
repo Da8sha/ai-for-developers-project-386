@@ -1,5 +1,6 @@
 # Календарь звонков
 
+Ссылка на готовое приложение: https://dar8sy-ai-for-developers-project-386.onrender.com/
 [![hexlet-check](https://github.com/Da8sha/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/Da8sha/ai-for-developers-project-386/actions)
 
 Разработайте совместно с ИИ сервис для бронирования календаря
@@ -124,6 +125,8 @@ npm run smoke      # дымовой тест (200 OK)
 ```
 
 Доступные задачи mise: `mise tasks ls`, `mise run <task>` (см. `mise.toml`).
+
+> **Примечание:** данные хранятся в памяти браузера (in-memory мок на `localStorage`) и **сбрасываются после перезапуска/перезагрузки приложения** — созданные типы встреч и бронирования возвращаются к начальным демо-данным (3 типа встреч, пустой список бронирований).
 
 ---
 
