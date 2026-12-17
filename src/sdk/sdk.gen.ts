@@ -26,11 +26,16 @@ import type {
   OwnerEventTypesUpdateData,
   OwnerEventTypesUpdateResponses,
   PublicBookingsCreateData,
+  PublicBookingsCreateErrors,
   PublicBookingsCreateResponses,
   PublicEventTypesGetAvailabilityData,
+  PublicEventTypesGetAvailabilityErrors,
   PublicEventTypesGetAvailabilityResponses,
   PublicEventTypesGetBySlugData,
+  PublicEventTypesGetBySlugErrors,
   PublicEventTypesGetBySlugResponses,
+  PublicEventTypesListData,
+  PublicEventTypesListResponses,
 } from "./types.gen";
 
 export type Options<
@@ -168,10 +173,14 @@ export const ownerEventTypesUpdate = <ThrowOnError extends boolean = false>(
  */
 export const publicBookingsCreate = <ThrowOnError extends boolean = false>(
   options: Options<PublicBookingsCreateData, ThrowOnError>,
-): RequestResult<PublicBookingsCreateResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  PublicBookingsCreateResponses,
+  PublicBookingsCreateErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).post<
     PublicBookingsCreateResponses,
-    unknown,
+    PublicBookingsCreateErrors,
     ThrowOnError
   >({
     url: "/public/bookings",
@@ -183,14 +192,30 @@ export const publicBookingsCreate = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Get public catalog: only active event types
+ */
+export const publicEventTypesList = <ThrowOnError extends boolean = false>(
+  options?: Options<PublicEventTypesListData, ThrowOnError>,
+): RequestResult<PublicEventTypesListResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PublicEventTypesListResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/public/event-types", ...options });
+
+/**
  * Get public event type information by slug
  */
 export const publicEventTypesGetBySlug = <ThrowOnError extends boolean = false>(
   options: Options<PublicEventTypesGetBySlugData, ThrowOnError>,
-): RequestResult<PublicEventTypesGetBySlugResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  PublicEventTypesGetBySlugResponses,
+  PublicEventTypesGetBySlugErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).get<
     PublicEventTypesGetBySlugResponses,
-    unknown,
+    PublicEventTypesGetBySlugErrors,
     ThrowOnError
   >({ url: "/public/event-types/{slug}", ...options });
 
@@ -207,11 +232,11 @@ export const publicEventTypesGetAvailability = <
   options: Options<PublicEventTypesGetAvailabilityData, ThrowOnError>,
 ): RequestResult<
   PublicEventTypesGetAvailabilityResponses,
-  unknown,
+  PublicEventTypesGetAvailabilityErrors,
   ThrowOnError
 > =>
   (options.client ?? client).get<
     PublicEventTypesGetAvailabilityResponses,
-    unknown,
+    PublicEventTypesGetAvailabilityErrors,
     ThrowOnError
   >({ url: "/public/event-types/{slug}/availability", ...options });

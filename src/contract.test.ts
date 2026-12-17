@@ -8,12 +8,24 @@ describe("contract: серверные ответы соответствуют O
   it("openapi.yaml генерируется из tsp и содержит все операции", () => {
     const yaml = readFileSync("tsp-output/openapi/openapi.yaml", "utf-8");
     expect(yaml).toContain("Meeting Booking API");
+    expect(yaml).toContain("/public/event-types:");
     expect(yaml).toContain("/public/event-types/{slug}/availability");
     expect(yaml).toContain("/public/bookings");
     expect(yaml).toContain("/owner/event-types");
     expect(yaml).toContain("/owner/bookings");
     expect(yaml).toContain("BookingListResponse");
     expect(yaml).toContain("TimeSlot");
+  });
+
+  it("openapi.yaml описывает ошибки бронирования 400/404/409 через ErrorResponse", () => {
+    const yaml = readFileSync("tsp-output/openapi/openapi.yaml", "utf-8");
+    const bookingsOp = yaml.slice(yaml.indexOf("/public/bookings:"));
+    expect(bookingsOp).toContain('"400"');
+    expect(bookingsOp).toContain('"404"');
+    expect(bookingsOp).toContain('"409"');
+    expect(bookingsOp).toContain('$ref: "#/components/schemas/ErrorResponse"');
+    expect(yaml).toContain("code:");
+    expect(yaml).toContain("message:");
   });
 
   it("mock TimeSlot соответствует схеме TimeSlot", () => {

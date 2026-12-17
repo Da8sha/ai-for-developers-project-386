@@ -118,12 +118,21 @@ model BookingListResponse {
 @route("/public/event-types")
 namespace PublicEventTypes {
 
+  /** Get public catalog: only active event types */
+  @get
+  op list(): EventType[];
+
   /** Get public event type information by slug */
   @get
   @route("/{slug}")
   op getBySlug(
     @path slug: string
-  ): EventType;
+  ):
+    | EventType
+    | {
+        @statusCode _: 404;
+        @body error: ErrorResponse;
+      };
 
   /**
    * Get available time slots.
@@ -139,7 +148,16 @@ namespace PublicEventTypes {
     @query from: string,
     @query to: string,
     @query timezone: string
-  ): TimeSlot[];
+  ):
+    | TimeSlot[]
+    | {
+        @statusCode _: 400;
+        @body error: ErrorResponse;
+      }
+    | {
+        @statusCode _: 404;
+        @body error: ErrorResponse;
+      };
 }
 
 // ==========================================
@@ -157,10 +175,26 @@ namespace PublicBookings {
   @post
   op create(
     @body request: CreateBookingRequest
-  ): {
-    @statusCode _: 201;
-    @body booking: Booking;
-  };
+  ):
+    | {
+        @statusCode _: 201;
+        @body booking: Booking;
+      }
+    | {
+        /** Некорректные данные: нет полей, невалидные startAt/timezone, слот не из Availability */
+        @statusCode _: 400;
+        @body error: ErrorResponse;
+      }
+    | {
+        /** Неизвестный eventTypeSlug */
+        @statusCode _: 404;
+        @body error: ErrorResponse;
+      }
+    | {
+        /** Конфликт времени: пересекается с существующим бронированием владельца */
+        @statusCode _: 409;
+        @body error: ErrorResponse;
+      };
 }
 
 // ==========================================

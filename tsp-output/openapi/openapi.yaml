@@ -218,12 +218,44 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Booking"
+        "400":
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/CreateBookingRequest"
+  /public/event-types:
+    get:
+      operationId: PublicEventTypes_list
+      description: "Get public catalog: only active event types"
+      parameters: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventType"
   /public/event-types/{slug}:
     get:
       operationId: PublicEventTypes_getBySlug
@@ -241,6 +273,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventType"
+        "404":
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /public/event-types/{slug}/availability:
     get:
       operationId: PublicEventTypes_getAvailability
@@ -283,6 +321,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/TimeSlot"
+        "400":
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     Attendee:

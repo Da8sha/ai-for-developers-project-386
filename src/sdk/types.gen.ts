@@ -268,6 +268,24 @@ export type PublicBookingsCreateData = {
   url: "/public/bookings";
 };
 
+export type PublicBookingsCreateErrors = {
+  /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: ErrorResponse;
+  /**
+   * The server cannot find the requested resource.
+   */
+  404: ErrorResponse;
+  /**
+   * The request conflicts with the current state of the server.
+   */
+  409: ErrorResponse;
+};
+
+export type PublicBookingsCreateError =
+  PublicBookingsCreateErrors[keyof PublicBookingsCreateErrors];
+
 export type PublicBookingsCreateResponses = {
   /**
    * The request has succeeded and a new resource has been created as a result.
@@ -278,6 +296,23 @@ export type PublicBookingsCreateResponses = {
 export type PublicBookingsCreateResponse =
   PublicBookingsCreateResponses[keyof PublicBookingsCreateResponses];
 
+export type PublicEventTypesListData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/public/event-types";
+};
+
+export type PublicEventTypesListResponses = {
+  /**
+   * The request has succeeded.
+   */
+  200: Array<EventType>;
+};
+
+export type PublicEventTypesListResponse =
+  PublicEventTypesListResponses[keyof PublicEventTypesListResponses];
+
 export type PublicEventTypesGetBySlugData = {
   body?: never;
   path: {
@@ -286,6 +321,16 @@ export type PublicEventTypesGetBySlugData = {
   query?: never;
   url: "/public/event-types/{slug}";
 };
+
+export type PublicEventTypesGetBySlugErrors = {
+  /**
+   * The server cannot find the requested resource.
+   */
+  404: ErrorResponse;
+};
+
+export type PublicEventTypesGetBySlugError =
+  PublicEventTypesGetBySlugErrors[keyof PublicEventTypesGetBySlugErrors];
 
 export type PublicEventTypesGetBySlugResponses = {
   /**
@@ -309,6 +354,20 @@ export type PublicEventTypesGetAvailabilityData = {
   };
   url: "/public/event-types/{slug}/availability";
 };
+
+export type PublicEventTypesGetAvailabilityErrors = {
+  /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: ErrorResponse;
+  /**
+   * The server cannot find the requested resource.
+   */
+  404: ErrorResponse;
+};
+
+export type PublicEventTypesGetAvailabilityError =
+  PublicEventTypesGetAvailabilityErrors[keyof PublicEventTypesGetAvailabilityErrors];
 
 export type PublicEventTypesGetAvailabilityResponses = {
   /**
