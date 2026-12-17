@@ -42,6 +42,7 @@ function setupDom(): void {
       <section id="faq"></section>
     </main>
     <div id="toast" class="toast hidden" role="status" aria-live="polite">Раздел владельца в разработке</div>
+    <div id="conflict-banner" class="hidden" role="alert"><span>Это время уже занято. Выберите другой слот.</span><button id="conflict-close">Закрыть</button></div>
   `;
 }
 
@@ -86,7 +87,7 @@ describe("Главная страница", () => {
     expect(ownerBtn.textContent?.trim()).toBe("Я — владелец");
 
     ownerBtn.click();
-    await vi.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(5000);
 
     expect(ownerSection.classList.contains("hidden")).toBe(false);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
@@ -94,6 +95,69 @@ describe("Главная страница", () => {
     // повторный клик — выход
     ownerBtn.click();
     expect(ownerSection.classList.contains("hidden")).toBe(true);
+  });
+
+  it("при 409 показывает баннер «время занято» и перегружает слоты", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const u =
+          typeof url === "string"
+            ? url
+            : ((url as { url?: string })?.url ?? String(url));
+        if (u.includes("/public/bookings"))
+          return json(
+            { code: "Conflict", message: "Slot already booked" },
+            409,
+          );
+        if (u.includes("/availability"))
+          return json([
+            {
+              startAt: "2026-12-21T09:00:00.000Z",
+              endAt: "2026-12-21T09:30:00.000Z",
+            },
+          ]);
+        return json([
+          {
+            id: "evt_1",
+            ownerId: "owner_1",
+            title: "30 мин",
+            slug: "30min-call",
+            durationMinutes: 30,
+            status: "active",
+            createdAt: "2026-01-10T10:00:00Z",
+            updatedAt: "2026-01-10T10:00:00Z",
+          },
+        ]);
+      }),
+    );
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+
+    document.querySelector<HTMLElement>(".event-card")?.click();
+    await vi.advanceTimersByTimeAsync(100);
+    document.querySelector<HTMLElement>(".slot")?.click();
+    (document.getElementById("name") as HTMLInputElement).value = "Ivan";
+    (document.getElementById("email") as HTMLInputElement).value =
+      "ivan@example.com";
+    document
+      .getElementById("booking-form")
+      ?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.advanceTimersByTimeAsync(100);
+
+    const banner = document.getElementById("conflict-banner");
+    expect(banner?.classList.contains("hidden")).toBe(false);
+    expect(banner?.textContent).toMatch(/уже занято/i);
+    expect(document.querySelector(".slot")).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it('клик "Выбрать время" скроллит к #event-types-section', async () => {

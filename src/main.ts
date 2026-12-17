@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  ApiError,
   fetchAvailability,
   fetchEventTypes,
   createBooking,
@@ -36,6 +37,12 @@ const el = {
   ownerCta: document.getElementById("owner-cta") as HTMLButtonElement | null,
   ctaBook: document.getElementById("cta-book") as HTMLAnchorElement | null,
   toast: document.getElementById("toast") as HTMLDivElement | null,
+  conflictBanner: document.getElementById(
+    "conflict-banner",
+  ) as HTMLDivElement | null,
+  conflictClose: document.getElementById(
+    "conflict-close",
+  ) as HTMLButtonElement | null,
   eventTypesSection: document.getElementById(
     "event-types-section",
   ) as HTMLElement | null,
@@ -169,6 +176,7 @@ function renderSlots(): void {
 }
 
 function selectSlot(slot: TimeSlot, btn: HTMLElement): void {
+  el.conflictBanner?.classList.add("hidden");
   selectedSlot = slot;
   for (const b of el.timeSlots.querySelectorAll(".slot")) {
     b.classList.remove("selected");
@@ -243,8 +251,43 @@ el.form.addEventListener("submit", async (e) => {
       renderSlots();
     }
   } catch (err) {
-    el.formError.textContent = (err as Error).message;
-    el.formError.classList.remove("hidden");
+    const status = err instanceof ApiError ? err.status : 0;
+    if (status === 409) {
+      el.conflictBanner?.classList.remove("hidden");
+      selectedSlot = null;
+      el.startAt.value = "";
+      delete el.startAt.dataset.iso;
+      for (const b of el.timeSlots.querySelectorAll(".slot")) {
+        b.classList.remove("selected");
+      }
+      el.bookingSection.classList.add("hidden");
+      el.availabilitySection.scrollIntoView({ behavior: "smooth" });
+      if (selectedEventType) {
+        try {
+          const now = new Date();
+          allSlots = await fetchAvailability(
+            selectedEventType.slug,
+            now.toISOString(),
+            new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+            el.timezone.value,
+          );
+          shownCount = 24;
+          renderSlots();
+        } catch {
+          el.timeSlots.innerHTML =
+            '<p class="error">API недоступно. Попробуйте позже.</p>';
+        }
+      }
+    } else if (status === 400) {
+      el.formError.textContent = `Некорректные данные: ${(err as Error).message}`;
+      el.formError.classList.remove("hidden");
+    } else {
+      el.formError.textContent =
+        status === 0
+          ? "API недоступно. Попробуйте позже."
+          : (err as Error).message;
+      el.formError.classList.remove("hidden");
+    }
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -481,6 +524,10 @@ function initOwnerForm(): void {
     }
   });
 }
+
+el.conflictClose?.addEventListener("click", () => {
+  el.conflictBanner?.classList.add("hidden");
+});
 
 function initHeroActions(): void {
   el.ctaBook?.addEventListener("click", (e) => {

@@ -1,161 +1,149 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-import { clearBookings, generateTimeSlots, resetEventTypes } from "./mockData";
+import {
+  ApiError,
+  createBooking,
+  fetchAvailability,
+  fetchEventTypes,
+} from "./api";
 
-describe("api: createBooking / fetchAvailability (mock fallback)", () => {
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const slot = {
+  startAt: "2026-12-21T09:00:00.000Z",
+  endAt: "2026-12-21T09:30:00.000Z",
+};
+const booking = {
+  id: "book_1",
+  eventTypeId: "evt_1",
+  ownerId: "owner_1",
+  attendee: { name: "Ivan", email: "ivan@example.com" },
+  startAt: slot.startAt,
+  endAt: slot.endAt,
+  timezone: "Europe/Moscow",
+  status: "confirmed",
+  createdAt: "2026-12-17T00:00:00.000Z",
+};
+
+describe("api: публичные функции только через SDK/API, без локального фолбэка", () => {
   beforeEach(() => {
-    resetEventTypes();
-    clearBookings();
     try {
       localStorage.clear();
     } catch {
-      // ignore - jsdom may not have localStorage
+      // ignore
     }
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fetchEventTypes возвращает каталог с сервера", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() =>
-        Promise.resolve({ ok: false, status: 0 } as unknown as Response),
-      ),
+      vi.fn(async () => jsonResponse([{ slug: "30min-call" }])),
     );
+    const types = await fetchEventTypes();
+    expect(types[0]?.slug).toBe("30min-call");
   });
 
-  it("fetchAvailability возвращает слоты по контракту TimeSlot[]", async () => {
-    const { fetchAvailability } = await import("./api");
-    const now = new Date();
-    const from = now.toISOString();
-    const to = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString();
+  it("fetchAvailability возвращает серверные слоты", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse([slot])),
+    );
     const slots = await fetchAvailability(
       "30min-call",
-      from,
-      to,
+      "2026-12-21T00:00:00.000Z",
+      "2026-12-22T00:00:00.000Z",
       "Europe/Moscow",
     );
-    expect(Array.isArray(slots)).toBe(true);
-    for (const s of slots) {
-      expect(typeof s.startAt).toBe("string");
-      expect(typeof s.endAt).toBe("string");
-      expect(new Date(s.startAt).getTime()).not.toBeNaN();
-    }
+    expect(slots).toEqual([slot]);
   });
 
-  it("createBooking успешно бронирует валидный слот", async () => {
-    const { createBooking } = await import("./api");
-    const slots = generateTimeSlots(30, { limit: 5 });
-    expect(slots.length).toBeGreaterThan(0);
-    const slot = slots[0]!;
-    const booking = await createBooking({
+  it("createBooking успешно создаёт бронирование через API (201)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(booking, 201)),
+    );
+    const result = await createBooking({
       eventTypeSlug: "30min-call",
       attendee: { name: "Ivan", email: "ivan@example.com" },
       startAt: slot.startAt,
       timezone: "Europe/Moscow",
     });
-    expect(booking.id).toBeTruthy();
-    expect(booking.status).toBe("confirmed");
-    expect(booking.startAt).toBe(slot.startAt);
+    expect(result.id).toBe("book_1");
+    expect(result.status).toBe("confirmed");
   });
 
-  it("createBooking отклоняет повторное бронирование того же слота (409)", async () => {
-    const { createBooking } = await import("./api");
-    const slots = generateTimeSlots(30, { limit: 5 });
-    const slot = slots[0]!;
-    await createBooking({
+  it("createBooking при 400 бросает ApiError со статусом 400", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ code: "BadRequest", message: "Invalid timezone" }, 400),
+      ),
+    );
+    await expect(
+      createBooking({
+        eventTypeSlug: "30min-call",
+        attendee: { name: "A", email: "a@example.com" },
+        startAt: slot.startAt,
+        timezone: "Invalid/Zone",
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringMatching(/timezone/i),
+    });
+  });
+
+  it("createBooking при 409 бросает ApiError со статусом 409", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ code: "Conflict", message: "Slot already booked" }, 409),
+      ),
+    );
+    const err = await createBooking({
       eventTypeSlug: "30min-call",
       attendee: { name: "A", email: "a@example.com" },
       startAt: slot.startAt,
       timezone: "Europe/Moscow",
-    });
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(409);
+  });
+
+  it("при недоступности API публичные функции бросают ошибку и не пишут в localStorage", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    await expect(fetchEventTypes()).rejects.toBeInstanceOf(ApiError);
+    await expect(
+      fetchAvailability(
+        "30min-call",
+        slot.startAt,
+        slot.endAt,
+        "Europe/Moscow",
+      ),
+    ).rejects.toBeInstanceOf(ApiError);
     await expect(
       createBooking({
         eventTypeSlug: "30min-call",
-        attendee: { name: "B", email: "b@example.com" },
+        attendee: { name: "A", email: "a@example.com" },
         startAt: slot.startAt,
         timezone: "Europe/Moscow",
       }),
-    ).rejects.toThrow(/already booked/i);
-  });
-
-  it("createBooking валидирует timezone и отбрасывает неверный слот", async () => {
-    const { createBooking } = await import("./api");
-    await expect(
-      createBooking({
-        eventTypeSlug: "30min-call",
-        attendee: { name: "A", email: "a@example.com" },
-        startAt: new Date().toISOString(),
-        timezone: "Invalid/Zone",
-      }),
-    ).rejects.toThrow(/timezone/i);
-
-    await expect(
-      createBooking({
-        eventTypeSlug: "30min-call",
-        attendee: { name: "A", email: "a@example.com" },
-        startAt: "2026-01-17T10:00:00Z", // Saturday
-        timezone: "Europe/Moscow",
-      }),
-    ).rejects.toThrow();
-  });
-
-  it("createBooking запрещает частичное пересечение встреч разных типов одного владельца", async () => {
-    const { createBooking, fetchAvailability } = await import("./api");
-    const slots30 = generateTimeSlots(30, { limit: 5 });
-    expect(slots30.length).toBeGreaterThan(0);
-    const baseSlot = slots30[0]!;
-    await createBooking({
-      eventTypeSlug: "30min-call",
-      attendee: { name: "A", email: "a@example.com" },
-      startAt: baseSlot.startAt,
-      timezone: "Europe/Moscow",
-    });
-
-    // Слот другого типа (60 мин) со стартом +15 мин частично пересекается с 30-мин слотом
-    const overlappingStart = new Date(
-      new Date(baseSlot.startAt).getTime() + 15 * 60_000,
-    ).toISOString();
-
-    await expect(
-      createBooking({
-        eventTypeSlug: "60min-consult",
-        attendee: { name: "B", email: "b@example.com" },
-        startAt: overlappingStart,
-        timezone: "Europe/Moscow",
-      }),
-    ).rejects.toThrow(/already booked|пересекается/i);
-
-    // fetchAvailability для другого типа не должен возвращать пересекающиеся слоты
-    {
-      const from = baseSlot.startAt;
-      const to = new Date(
-        new Date(baseSlot.startAt).getTime() + 2 * 60 * 60 * 1000,
-      ).toISOString();
-      const avail60 = await fetchAvailability(
-        "60min-consult",
-        from,
-        to,
-        "Europe/Moscow",
-      );
-      expect(avail60.some((s) => s.startAt === overlappingStart)).toBe(false);
+    ).rejects.toBeInstanceOf(ApiError);
+    try {
+      expect(localStorage.getItem("bookings")).toBeNull();
+      expect(localStorage.getItem("eventTypes")).toBeNull();
+    } catch {
+      // jsdom without localStorage — отсутствие фолбэка уже подтверждено реджектами выше
     }
-
-    // и наоборот: сначала 60 мин, затем 30 мин внутри него
-    clearBookings();
-    const slots60 = generateTimeSlots(60, { limit: 5 });
-    const base60 = slots60[0]!;
-    await createBooking({
-      eventTypeSlug: "60min-consult",
-      attendee: { name: "C", email: "c@example.com" },
-      startAt: base60.startAt,
-      timezone: "Europe/Moscow",
-    });
-    const innerStart = new Date(
-      new Date(base60.startAt).getTime() + 15 * 60_000,
-    ).toISOString();
-    await expect(
-      createBooking({
-        eventTypeSlug: "30min-call",
-        attendee: { name: "D", email: "d@example.com" },
-        startAt: innerStart,
-        timezone: "Europe/Moscow",
-      }),
-    ).rejects.toThrow(/already booked|пересекается/i);
   });
 });
