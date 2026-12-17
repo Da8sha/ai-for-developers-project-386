@@ -34,8 +34,8 @@ description = "Все быстрые проверки (hk: actionlint + eslint +
 run = "hk check --all"
 
 [tasks."check:full"]
-description = "Все проверки + сборка"
-depends = ["check", "build"]
+description = "Единая проверка: генерация+diff, lint, typecheck, unit, HTTP, build, E2E с backend"
+run = "npm run check:full"
 
 [tasks."check:fix"]
 description = "Автофиксы (eslint --fix + prettier --write)"

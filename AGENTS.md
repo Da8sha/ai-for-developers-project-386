@@ -39,9 +39,10 @@ Never edit `src/sdk/**` or `tsp-output/**` by hand — change `tsp/main.tsp` and
 - `npm run smoke` / `mise run smoke` — build + `node scripts/smoke-test.mjs` (checks `200 OK`). `smoke:preview` skips build, needs `dist/`.
 - `mise run lint` — `eslint . && prettier --check .` (same as npm lint + format check).
 - `mise run check` — all fast checks via `hk check` (`actionlint` + `eslint` + `prettier` + `tsc`). Use `mise exec -- hk check` if mise not activated.
-- `mise run check:full` — `check` + `build` (depends).
+- `mise run check:full` — единая команда `npm run check:full` (см. ниже); **не** путать с быстрым `mise run check` (только hk: actionlint + eslint + prettier + tsc).
 - `mise run check:fix` — autofix via `hk fix` (`eslint --fix` + `prettier --write`).
 - `hk check` / `hk fix` — pre-commit hooks directly. Without `mise` activation use `mise exec -- hk <cmd>`.
+- `npm run check:full` / `mise run check:full` — **единая полная проверка** (`scripts/check-full.mjs`, этапы подряд, fail-fast): генерация + проверка diff (`generate:check`) → lint (eslint + prettier) → typecheck (frontend + server `tsconfig.server.json`) → unit (`vitest run src`) → серверные HTTP-тесты (`vitest run server/app.test.ts`) → `build` → Playwright E2E с реальным backend. Backend для E2E поднимает сам Playwright (`webServer` в `playwright.config.ts`: `tsx server/index.ts` на `E2E_PORT`, дефолт 3100), ждёт `/health` до старта тестов и останавливает сервер после; backend раздаёт собранный `dist/`, поэтому E2E идут только после этапа сборки. Не запускайте `test:e2e` без свежего `dist/`.
 
 ## hk / lint quirks — do not re-introduce
 

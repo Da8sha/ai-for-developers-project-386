@@ -19,7 +19,7 @@
     "generate": "npm run clean:generated && npm run typespec:compile && npm run codegen:sdk && prettier --write tsp-output src/sdk",
     "generate:check": "npm run generate && node scripts/check-generated.mjs",
     "check": "npm run lint && npm run typecheck && npm run test",
-    "check:full": "npm run generate:check && npx prettier --check . && npm run check && npm run build",
+    "check:full": "node scripts/check-full.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

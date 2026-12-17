@@ -47,7 +47,11 @@ test.describe("полный сценарий бронирования без п�
   }) => {
     await page.goto("/");
     await page.locator("#event-types .event-card").first().click();
+    await expect(page.locator("#time-slots .slot").first()).toBeVisible({
+      timeout: 10_000,
+    });
     await page.locator("#time-slots .slot").first().click();
+    await expect(page.locator("#booking-section")).not.toHaveClass(/hidden/);
     await page.locator("#name").fill("A");
     await page.locator("#email").fill("not-an-email");
     await page.locator("#booking-form button[type=submit]").click();
