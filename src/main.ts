@@ -498,6 +498,7 @@ function initOwnerForm(): void {
     const durationMinutes = Number(el.ownerDuration.value);
 
     try {
+      let successText = "";
       if (el.ownerEditId.value) {
         await updateOwnerEventType(el.ownerEditId.value, {
           title,
@@ -505,7 +506,7 @@ function initOwnerForm(): void {
           description,
           durationMinutes,
         });
-        el.ownerFormSuccess.textContent = "Сохранено";
+        successText = "Сохранено";
       } else {
         await createOwnerEventType({
           title,
@@ -513,10 +514,11 @@ function initOwnerForm(): void {
           description,
           durationMinutes,
         });
-        el.ownerFormSuccess.textContent = "Создано";
+        successText = "Создано";
       }
-      el.ownerFormSuccess.classList.remove("hidden");
       resetOwnerForm();
+      el.ownerFormSuccess.textContent = successText;
+      el.ownerFormSuccess.classList.remove("hidden");
       await Promise.all([refreshOwnerList(), refreshPublicTypes()]);
     } catch (err) {
       el.ownerFormError.textContent = (err as Error).message;

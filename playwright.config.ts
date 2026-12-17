@@ -5,6 +5,11 @@ const e2ePort = Number(process.env.E2E_PORT ?? 3100);
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
+  // Один backend-процесс с in-memory стором на весь прогон, а все типы
+  // принадлежат одному owner_1: пересечение слотов считается глобально
+  // по владельцу. Параллельные воркеры бронируют одни и те же слоты
+  // у разных типов и получают легитимный 409 — тесты обязаны идти по одному.
+  workers: 1,
   fullyParallel: true,
   retries: 0,
   use: {
