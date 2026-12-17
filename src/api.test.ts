@@ -5,6 +5,9 @@ import {
   createBooking,
   fetchAvailability,
   fetchEventTypes,
+  fetchOwnerBookings,
+  fetchOwnerEventTypes,
+  setOwner,
 } from "./api";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -38,7 +41,10 @@ describe("api: публичные функции только через SDK/API
       // ignore
     }
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setOwner(false);
+  });
 
   it("fetchEventTypes возвращает каталог с сервера", async () => {
     vi.stubGlobal(
@@ -113,6 +119,19 @@ describe("api: публичные функции только через SDK/API
     }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).status).toBe(409);
+  });
+
+  it("owner-функции без API бросают ApiError и не подставляют локальные данные", async () => {
+    setOwner(true);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    await expect(fetchOwnerBookings()).rejects.toMatchObject({ status: 0 });
+    await expect(fetchOwnerEventTypes()).rejects.toMatchObject({ status: 0 });
+    setOwner(false);
   });
 
   it("при недоступности API публичные функции бросают ошибку и не пишут в localStorage", async () => {

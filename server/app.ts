@@ -42,6 +42,11 @@ export function createApp(): express.Express {
 
   const router = express.Router();
 
+  // Public: catalog (only active event types)
+  router.get("/public/event-types", (_req, res) => {
+    res.json(eventTypes.filter((e) => e.status === "active"));
+  });
+
   // Public: get event type by slug
   router.get("/public/event-types/:slug", (req, res) => {
     const et = eventTypes.find((e) => e.slug === req.params.slug);
