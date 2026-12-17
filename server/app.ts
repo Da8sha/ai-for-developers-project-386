@@ -99,6 +99,14 @@ export function createApp(): express.Express {
       return res
         .status(400)
         .json({ code: "BadRequest", message: "Missing fields" });
+    if (
+      !attendee.name?.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(attendee.email ?? "")
+    )
+      return res.status(400).json({
+        code: "BadRequest",
+        message: "Invalid attendee: name and valid email required",
+      });
     const et = eventTypes.find((e) => e.slug === eventTypeSlug);
     if (!et)
       return res

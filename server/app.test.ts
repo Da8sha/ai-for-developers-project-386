@@ -161,4 +161,133 @@ describe("п.1.4 конфликт: защита на стороне сервер
     const owned = await req("GET", "/owner/bookings", undefined, true);
     expect(owned.body.total).toBe(0);
   });
+
+  it("успешное создание: все поля ответа и списка владельца совпадают", async () => {
+    const av = await req(
+      "GET",
+      `/public/event-types/60min-consult/availability?from=${new Date().toISOString()}&to=${new Date(Date.now() + 15 * 864e5).toISOString()}&timezone=Europe/Moscow`,
+    );
+    const slot = av.body[0];
+    const created = await req(
+      "POST",
+      "/public/bookings",
+      payload("60min-consult", slot.startAt, "Ivan", "ivan@example.com"),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({
+      eventTypeId: "evt_2",
+      ownerId: "owner_1",
+      attendee: { name: "Ivan", email: "ivan@example.com" },
+      startAt: slot.startAt,
+      timezone: "Europe/Moscow",
+      status: "confirmed",
+    });
+    expect(created.body.id).toBeTruthy();
+    expect(new Date(created.body.createdAt).getTime()).not.toBeNaN();
+    expect(
+      new Date(created.body.endAt).getTime() -
+        new Date(created.body.startAt).getTime(),
+    ).toBe(60 * 60_000);
+
+    const owned = await req("GET", "/owner/bookings", undefined, true);
+    expect(owned.body.total).toBe(1);
+    expect(owned.body.items[0]).toEqual(created.body);
+  });
+
+  it("некорректные входные данные → 400, записи не создаются; неизвестный slug → 404", async () => {
+    const av = await req(
+      "GET",
+      `/public/event-types/30min-call/availability?from=${new Date().toISOString()}&to=${new Date(Date.now() + 15 * 864e5).toISOString()}&timezone=UTC`,
+    );
+    const startAt = av.body[0].startAt;
+    const base = payload("30min-call", startAt, "A", "a@example.com");
+    const { timezone: _tz, ...noTz } = base;
+    const { attendee: _a, ...noAttendee } = base;
+    const cases: Array<[string, unknown]> = [
+      ["нет timezone", noTz],
+      ["нет attendee", noAttendee],
+      ["пустое тело", {}],
+      ["пустое имя", payload("30min-call", startAt, "", "a@example.com")],
+      [
+        "имя из пробелов",
+        payload("30min-call", startAt, "  ", "a@example.com"),
+      ],
+      ["пустой email", payload("30min-call", startAt, "A", "")],
+      ["email без @", payload("30min-call", startAt, "A", "not-an-email")],
+      ["email без точки", payload("30min-call", startAt, "A", "a@localhost")],
+      [
+        "невалидный startAt",
+        payload("30min-call", "not-a-date", "A", "a@example.com"),
+      ],
+    ];
+    for (const [name, body] of cases) {
+      const res = await req("POST", "/public/bookings", body);
+      expect(res.status, name).toBe(400);
+      expect(res.body.code, name).toBe("BadRequest");
+    }
+    const unknown = await req(
+      "POST",
+      "/public/bookings",
+      payload("no-such-type", startAt, "A", "a@example.com"),
+    );
+    expect(unknown.status).toBe(404);
+    const owned = await req("GET", "/owner/bookings", undefined, true);
+    expect(owned.body.total).toBe(0);
+  });
+
+  it("частичные пересечения разной длительности → 409, второй записи нет; стык без перекрытия → 201", async () => {
+    const av = await req(
+      "GET",
+      `/public/event-types/30min-call/availability?from=${new Date().toISOString()}&to=${new Date(Date.now() + 15 * 864e5).toISOString()}&timezone=Europe/Moscow`,
+    );
+    // слот index 8 — не раньше 11:00 MSK, чтобы T-30 тоже попадал в сетку
+    const t = new Date(av.body[8].startAt).getTime();
+    const at = (min: number) => new Date(t + min * 60_000).toISOString();
+
+    const first = await req(
+      "POST",
+      "/public/bookings",
+      payload("30min-call", at(0), "Ivan", "ivan@example.com"),
+    );
+    expect(first.status).toBe(201);
+
+    const conflicts: Array<[string, unknown]> = [
+      [
+        "«хвост»: 60 мин с T+15",
+        payload("60min-consult", at(15), "Petr", "petr@example.com"),
+      ],
+      [
+        "«голова»: 60 мин с T-30",
+        payload("60min-consult", at(-30), "Petr", "petr@example.com"),
+      ],
+      [
+        "вложенная: 15 мин внутри 30-мин",
+        payload("15min-intro", at(15), "Petr", "petr@example.com"),
+      ],
+    ];
+    for (const [name, body] of conflicts) {
+      const res = await req("POST", "/public/bookings", body);
+      expect(res.status, name).toBe(409);
+      expect(res.body.code, name).toBe("Conflict");
+      const owned = await req("GET", "/owner/bookings", undefined, true);
+      expect(owned.body.total, name).toBe(1);
+      expect(owned.body.items[0].id, name).toBe(first.body.id);
+      expect(
+        owned.body.items.some(
+          (b: { attendee: { email: string } }) =>
+            b.attendee.email === "petr@example.com",
+        ),
+        name,
+      ).toBe(false);
+    }
+
+    const adjacent = await req(
+      "POST",
+      "/public/bookings",
+      payload("15min-intro", at(-15), "Petr", "petr@example.com"),
+    );
+    expect(adjacent.status).toBe(201);
+    const owned = await req("GET", "/owner/bookings", undefined, true);
+    expect(owned.body.total).toBe(2);
+  });
 });
