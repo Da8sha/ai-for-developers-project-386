@@ -255,8 +255,19 @@ describe("п.1.4 конфликт: защита на стороне сервер
       "GET",
       `/public/event-types/30min-call/availability?from=${new Date().toISOString()}&to=${new Date(Date.now() + 15 * 864e5).toISOString()}&timezone=Europe/Moscow`,
     );
-    // слот index 8 — не раньше 11:00 MSK, чтобы T-30 тоже попадал в сетку
-    const t = new Date(av.body[8].startAt).getTime();
+    // Слот в 11:00 MSK: середина рабочего дня, чтобы T-30 и T+15 с длительностью
+    // 60 мин попадали в сетку 09:00–18:00 в любое время суток (index 8 вечером
+    // пятницы — это уже ~17:00, и 60-мин встреча с T+15 не помещается до 18:00).
+    const slot11 = av.body.find(
+      (s: { startAt: string }) =>
+        new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          hour12: false,
+          timeZone: "Europe/Moscow",
+        }).format(new Date(s.startAt)) === "11",
+    );
+    expect(slot11, "слот 11:00 MSK в availability").toBeTruthy();
+    const t = new Date(slot11.startAt).getTime();
     const at = (min: number) => new Date(t + min * 60_000).toISOString();
 
     const first = await req(
