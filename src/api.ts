@@ -11,13 +11,23 @@ import type {
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
-  constructor(status: number, message: string, code?: string) {
-    super(message);
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
   }
 }
+
+export const REQUEST_TIMEOUT_MS = 2000;
+
+// Таймаут реализуется гонкой в unwrap(): AbortSignal в RequestInit SDK
+// ломается в jsdom-окружении (сигнал чужого realm отклоняется RequestInit).
 
 function toApiError(error: unknown, response?: Response): ApiError {
   const status = response?.status ?? 0;
@@ -35,16 +45,38 @@ async function unwrap<T>(
   opts?: { allowEmpty?: boolean },
 ): Promise<T> {
   let result: Awaited<ReturnType<typeof fn>>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    result = await fn();
-  } catch {
-    throw new ApiError(0, "API недоступно. Попробуйте позже.");
+    result = await Promise.race([
+      fn(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(new Error(`Request timeout after ${REQUEST_TIMEOUT_MS}ms`)),
+          REQUEST_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } catch (cause) {
+    console.warn("API request failed", cause);
+    throw new ApiError(0, "API недоступно. Попробуйте позже.", undefined, {
+      cause,
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   if (
     result.error ||
     !result.response?.ok ||
     (!opts?.allowEmpty && result.data === undefined)
   ) {
+    if (!result.response && result.error) {
+      // SDK гасит сетевую ошибку в поле error — сохраняем её как cause.
+      console.warn("API request failed", result.error);
+      throw new ApiError(0, "API недоступно. Попробуйте позже.", undefined, {
+        cause: result.error,
+      });
+    }
     throw toApiError(result.error, result.response);
   }
   return result.data as T;
@@ -52,9 +84,9 @@ async function unwrap<T>(
 
 const OWNER_TOKEN_KEY = "owner_token";
 const OWNER_TOKEN_VALUE = "mock-owner";
-const ownerHeaders = {
+const ownerHeaders: { Authorization: string } = {
   Authorization: `Bearer ${OWNER_TOKEN_VALUE}`,
-} as never;
+};
 let ownerMemory = false;
 
 export function isOwner(): boolean {
@@ -124,7 +156,7 @@ export async function createOwnerEventType(input: {
       client: sdkClient,
       headers: ownerHeaders,
       body: input,
-    } as never),
+    }),
   );
 }
 
@@ -144,7 +176,7 @@ export async function updateOwnerEventType(
       headers: ownerHeaders,
       path: { eventTypeId: id },
       body: patch,
-    } as never),
+    }),
   );
 }
 
@@ -156,7 +188,7 @@ export async function deleteOwnerEventType(id: string): Promise<void> {
         client: sdkClient,
         headers: ownerHeaders,
         path: { eventTypeId: id },
-      } as never),
+      }),
     { allowEmpty: true },
   );
 }
@@ -176,7 +208,7 @@ export async function cancelOwnerBooking(id: string): Promise<Booking> {
       client: sdkClient,
       headers: ownerHeaders,
       path: { bookingId: id },
-    } as never),
+    }),
   );
 }
 
@@ -191,7 +223,7 @@ export async function fetchAvailability(
       client: sdkClient,
       path: { slug },
       query: { from, to, timezone },
-    } as never),
+    }),
   );
 }
 
@@ -199,6 +231,6 @@ export async function createBooking(
   req: CreateBookingRequest,
 ): Promise<Booking> {
   return unwrap<Booking>(() =>
-    sdk.publicBookingsCreate({ client: sdkClient, body: req } as never),
+    sdk.publicBookingsCreate({ client: sdkClient, body: req }),
   );
 }

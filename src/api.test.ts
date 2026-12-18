@@ -134,6 +134,33 @@ describe("api: публичные функции только через SDK/API
     setOwner(false);
   });
 
+  it("таймаут 2 с: зависший запрос прерывается, сетевая ошибка сохраняется в cause и логируется", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const netErr = new TypeError("Failed to fetch");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw netErr;
+      }),
+    );
+    const err = await fetchEventTypes().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(0);
+    expect((err as { cause?: unknown }).cause).toBe(netErr);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    const started = Date.now();
+    const err2 = await fetchEventTypes().catch((e: unknown) => e);
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect((err2 as ApiError).status).toBe(0);
+    expect(String((err2 as { cause?: unknown }).cause)).toContain("timeout");
+  }, 8000);
+
   it("при недоступности API публичные функции бросают ошибку и не пишут в localStorage", async () => {
     vi.stubGlobal(
       "fetch",
