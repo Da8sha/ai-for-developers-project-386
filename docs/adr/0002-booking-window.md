@@ -27,3 +27,7 @@
 - `src/api.ts` валидирует `timezone/from/to` и прокидывает в `generateTimeSlots`.
 - `src/main.ts` передаёт `from=now, to=now+15д` и форматирует слоты с `timeZone`.
 - `GLOSSARY.md` и `tsp/main.tsp` обновлены.
+
+## Связи
+
+- Спецификация [#13](https://github.com/Da8sha/ai-for-developers-project-386/issues/13) (§5), карта проекта [#4](https://github.com/Da8sha/ai-for-developers-project-386/issues/4); проверка — `src/mockData.test.ts`, см. [`../traceability.md`](../traceability.md)

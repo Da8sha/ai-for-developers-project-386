@@ -22,3 +22,7 @@
 - `src/mockData.ts` — стор + slugify + CRUD.
 - `src/api.ts` — Owner API с assertOwner.
 - `src/main.ts` — логика тоггла, формы, списка.
+
+## Связи
+
+- Спецификация [#13](https://github.com/Da8sha/ai-for-developers-project-386/issues/13) (§2, §4 Owner API, §7), карта проекта [#4](https://github.com/Da8sha/ai-for-developers-project-386/issues/4); тикеты — [#9](https://github.com/Da8sha/ai-for-developers-project-386/issues/9), см. [`../traceability.md`](../traceability.md)

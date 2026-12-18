@@ -19,3 +19,7 @@
 
 - `src/mockData.ts` — `bookings`, `hasOverlap`, `addBooking`.
 - `src/api.ts` — `fetchAvailability` фильтрация, `createBooking` двойная проверка.
+
+## Связи
+
+- Спецификация [#13](https://github.com/Da8sha/ai-for-developers-project-386/issues/13) (§5 пересечения, §7), карта проекта [#4](https://github.com/Da8sha/ai-for-developers-project-386/issues/4); тикет — [#12](https://github.com/Da8sha/ai-for-developers-project-386/issues/12) (частичное наложение), проверка — `server/app.test.ts`, `src/mockData.test.ts`, см. [`../traceability.md`](../traceability.md)
