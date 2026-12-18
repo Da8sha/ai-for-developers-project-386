@@ -31,6 +31,7 @@ function setupDom(): void {
       <section id="event-types-section"><div id="event-types"></div></section>
       <section id="availability-section" class="hidden"><div id="time-slots"></div><p id="availability-meta"></p><button id="slots-more" class="hidden">Показать ещё 24</button></section>
       <section id="booking-section" class="hidden">
+        <button type="button" id="back-to-slots">← Выбрать другое время</button>
         <form id="booking-form"><input id="name"/><input id="email"/><input id="startAt"/><select id="timezone"><option value="Europe/Moscow">Europe/Moscow</option><option value="UTC">UTC</option></select><p id="form-error" class="hidden"></p></form>
         <div id="booking-result" class="hidden"></div>
       </section>
@@ -158,6 +159,135 @@ describe("Главная страница", () => {
     expect(banner?.classList.contains("hidden")).toBe(false);
     expect(banner?.textContent).toMatch(/уже занято/i);
     expect(document.querySelector(".slot")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it("мобильный сценарий: слот → форма (список свёрнут) → назад (слот и ввод сохранены)", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const u =
+          typeof url === "string"
+            ? url
+            : String((url as { url?: string })?.url ?? url);
+        if (u.includes("/availability"))
+          return json([
+            {
+              startAt: "2026-12-21T09:00:00.000Z",
+              endAt: "2026-12-21T09:30:00.000Z",
+            },
+            {
+              startAt: "2026-12-21T10:00:00.000Z",
+              endAt: "2026-12-21T10:30:00.000Z",
+            },
+          ]);
+        return json([
+          {
+            id: "evt_1",
+            ownerId: "owner_1",
+            title: "30 мин",
+            slug: "30min-call",
+            durationMinutes: 30,
+            status: "active",
+            createdAt: "2026-01-10T10:00:00Z",
+            updatedAt: "2026-01-10T10:00:00Z",
+          },
+        ]);
+      }),
+    );
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((q: string) => ({
+        matches: q.includes("720"),
+        media: q,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        onchange: null,
+        dispatchEvent: vi.fn(() => false),
+      })),
+    );
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+
+    document.querySelector<HTMLElement>(".event-card")?.click();
+    await vi.advanceTimersByTimeAsync(100);
+    const slot = document.querySelector<HTMLElement>(".slot");
+    slot?.click();
+    await vi.advanceTimersByTimeAsync(100);
+
+    const availability = document.getElementById("availability-section");
+    const booking = document.getElementById("booking-section");
+    const startAt = document.getElementById("startAt") as HTMLInputElement;
+    expect(booking?.classList.contains("hidden")).toBe(false);
+    expect(availability?.classList.contains("hidden")).toBe(true);
+    expect(startAt.value).toBeTruthy();
+    expect(startAt.dataset.iso).toBe("2026-12-21T09:00:00.000Z");
+
+    (document.getElementById("name") as HTMLInputElement).value = "Ivan";
+    document.getElementById("back-to-slots")?.click();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(availability?.classList.contains("hidden")).toBe(false);
+    expect(booking?.classList.contains("hidden")).toBe(true);
+    // выбранный слот не сброшен: подсветка восстановлена, форма готова к повторному выбору
+    expect(document.querySelector(".slot.selected")).toBe(slot);
+    expect((document.getElementById("name") as HTMLInputElement).value).toBe(
+      "Ivan",
+    );
+    expect(startAt.value).toBeTruthy();
+
+    // повторный выбор того же слота снова открывает форму
+    slot?.click();
+    expect(booking?.classList.contains("hidden")).toBe(false);
+    expect(availability?.classList.contains("hidden")).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("безопасный вывод: HTML в title события отображается текстом, не разметкой", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    const payload = '<img src=x onerror="alert(1)">';
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json([
+          {
+            id: "evt_x",
+            ownerId: "owner_1",
+            title: payload,
+            slug: "xss-call",
+            durationMinutes: 30,
+            description: payload,
+            status: "active",
+            createdAt: "2026-01-10T10:00:00Z",
+            updatedAt: "2026-01-10T10:00:00Z",
+          },
+        ]),
+      ),
+    );
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+
+    const card = document.querySelector(".event-card");
+    expect(card?.querySelector("img")).toBeNull();
+    expect(card?.querySelector("h3")?.textContent).toBe(payload);
+    expect(card?.textContent).toContain(payload);
     vi.unstubAllGlobals();
   });
 

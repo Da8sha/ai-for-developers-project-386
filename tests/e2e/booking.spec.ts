@@ -262,4 +262,74 @@ test.describe("полный сценарий бронирования без п�
     await expect(page.locator("#form-error")).not.toHaveClass(/hidden/);
     await expect(page.locator("#form-error")).toContainText(/email/i);
   });
+
+  test("мобильный viewport: слот сворачивает список, назад возвращает с сохранённым выбором", async ({
+    browser,
+  }) => {
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 360, height: 740 },
+    ]) {
+      const ctx = await browser.newContext({ viewport });
+      const page = await ctx.newPage();
+      await page.goto("/");
+      const card = page.locator(
+        '#event-types .event-card[data-slug="30min-call"]',
+      );
+      await expect(card).toBeVisible({ timeout: 10_000 });
+      await card.click();
+      const slot = page.locator("#time-slots .slot").first();
+      await expect(slot).toBeVisible({ timeout: 10_000 });
+      const slotText = (await slot.innerText()).trim();
+      await slot.click();
+
+      await expect(page.locator("#booking-section")).not.toHaveClass(/hidden/);
+      await expect(page.locator("#availability-section")).toHaveClass(/hidden/);
+      await expect(page.locator("#back-to-slots")).toBeVisible();
+      await page.locator("#name").fill("Mobile Guest");
+      const startAtValue = await page.locator("#startAt").inputValue();
+      expect(startAtValue).toBeTruthy();
+
+      await page.locator("#back-to-slots").click();
+      await expect(page.locator("#availability-section")).not.toHaveClass(
+        /hidden/,
+      );
+      await expect(page.locator("#booking-section")).toHaveClass(/hidden/);
+      await expect(page.locator("#time-slots .slot.selected")).toContainText(
+        slotText,
+      );
+      expect(await page.locator("#name").inputValue()).toBe("Mobile Guest");
+      expect(await page.locator("#startAt").inputValue()).toBe(startAtValue);
+
+      // повторный выбор и успешное бронирование
+      await page.locator("#time-slots .slot.selected").click();
+      await expect(page.locator("#booking-section")).not.toHaveClass(/hidden/);
+      await page.locator("#email").fill(`mobile-${Date.now()}@example.com`);
+      await page.locator("#booking-form button[type=submit]").click();
+      await expect(page.locator("#booking-result")).not.toHaveClass(/hidden/, {
+        timeout: 10_000,
+      });
+      await expect(page.locator("#booking-result")).toContainText(
+        "Бронирование подтверждено",
+      );
+      await ctx.close();
+    }
+  });
+
+  test("desktop viewport: список слотов не сворачивается при выборе времени", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const card = page.locator(
+      '#event-types .event-card[data-slug="30min-call"]',
+    );
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    await card.click();
+    await page.locator("#time-slots .slot").first().click();
+    await expect(page.locator("#booking-section")).not.toHaveClass(/hidden/);
+    await expect(page.locator("#availability-section")).not.toHaveClass(
+      /hidden/,
+    );
+  });
 });

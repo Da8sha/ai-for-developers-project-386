@@ -27,6 +27,9 @@ const el = {
   ) as HTMLParagraphElement,
   timeSlots: document.getElementById("time-slots") as HTMLDivElement,
   slotsMore: document.getElementById("slots-more") as HTMLButtonElement | null,
+  backToSlots: document.getElementById(
+    "back-to-slots",
+  ) as HTMLButtonElement | null,
   bookingSection: document.getElementById("booking-section") as HTMLElement,
   form: document.getElementById("booking-form") as HTMLFormElement,
   name: document.getElementById("name") as HTMLInputElement,
@@ -102,21 +105,44 @@ function formatSlot(slot: TimeSlot, timeZone?: string): string {
   return `${date}, ${time}`;
 }
 
+function mk<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  text?: string,
+  className?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function tagSpan(text: string, inactive = false): HTMLSpanElement {
+  return mk("span", text, inactive ? "tag inactive" : "tag");
+}
+
+function setErrorText(container: HTMLElement, message: string): void {
+  container.textContent = "";
+  container.appendChild(mk("p", message, "error"));
+}
+
+function setMutedText(container: HTMLElement, message: string): void {
+  container.textContent = "";
+  container.appendChild(mk("p", message, "muted"));
+}
+
 function renderEventTypes(types: EventType[]): void {
-  el.eventTypes.innerHTML = "";
+  el.eventTypes.textContent = "";
   for (const et of types) {
     const card = document.createElement("article");
     card.className = "card event-card";
     card.dataset.slug = et.slug;
-    card.innerHTML = `
-      <h3>${et.title}</h3>
-      <p>${et.description ?? ""}</p>
-      <div class="meta">
-        <span class="tag">${et.durationMinutes} мин</span>
-        <span class="tag ${et.status === "inactive" ? "inactive" : ""}">${et.status}</span>
-        <span class="tag">${et.slug}</span>
-      </div>
-    `;
+    card.appendChild(mk("h3", et.title));
+    card.appendChild(mk("p", et.description ?? ""));
+    const meta = mk("div", undefined, "meta");
+    meta.appendChild(tagSpan(`${et.durationMinutes} мин`));
+    meta.appendChild(tagSpan(et.status, et.status === "inactive"));
+    meta.appendChild(tagSpan(et.slug));
+    card.appendChild(meta);
     card.addEventListener("click", () => selectEventType(et, card));
     el.eventTypes.appendChild(card);
   }
@@ -137,8 +163,8 @@ async function selectEventType(
   el.availabilitySection.classList.remove("hidden");
   el.bookingSection.classList.add("hidden");
   el.bookingResult.classList.add("hidden");
-  el.bookingResult.innerHTML = "";
-  el.timeSlots.innerHTML = "<p class='muted'>Загрузка слотов...</p>";
+  el.bookingResult.textContent = "";
+  setMutedText(el.timeSlots, "Загрузка слотов...");
   el.availabilityMeta.textContent = `${et.title} · ${et.durationMinutes} мин · таймзона: ${el.timezone.value}`;
 
   try {
@@ -150,15 +176,14 @@ async function selectEventType(
     shownCount = 24;
     renderSlots();
   } catch (e) {
-    el.timeSlots.innerHTML = `<p class="error">${(e as Error).message}</p>`;
+    setErrorText(el.timeSlots, (e as Error).message);
   }
 }
 
 function renderSlots(): void {
-  el.timeSlots.innerHTML = "";
+  el.timeSlots.textContent = "";
   if (allSlots.length === 0) {
-    el.timeSlots.innerHTML =
-      "<p class='muted'>Нет доступных слотов на ближайшую неделю</p>";
+    setMutedText(el.timeSlots, "Нет доступных слотов на ближайшую неделю");
     el.slotsMore?.classList.add("hidden");
     return;
   }
@@ -168,6 +193,8 @@ function renderSlots(): void {
     btn.type = "button";
     btn.className = "slot";
     btn.textContent = formatSlot(slot);
+    if (selectedSlot && slot.startAt === selectedSlot.startAt)
+      btn.classList.add("selected");
     btn.addEventListener("click", () => selectSlot(slot, btn));
     el.timeSlots.appendChild(btn);
   }
@@ -189,8 +216,20 @@ function selectSlot(slot: TimeSlot, btn: HTMLElement): void {
   });
   el.startAt.dataset.iso = slot.startAt;
   el.bookingSection.classList.remove("hidden");
+  if (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 720px)").matches
+  )
+    el.availabilitySection.classList.add("hidden");
   el.bookingSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+el.backToSlots?.addEventListener("click", () => {
+  el.bookingSection.classList.add("hidden");
+  el.availabilitySection.classList.remove("hidden");
+  el.availabilitySection.scrollIntoView({ behavior: "smooth", block: "start" });
+  // selectedSlot / startAt / name / email намеренно не сбрасываем
+});
 
 el.form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -228,16 +267,39 @@ el.form.addEventListener("submit", async (e) => {
     });
 
     el.bookingResult.classList.remove("hidden");
-    el.bookingResult.innerHTML = `
-      <h3 class="success">✓ Бронирование подтверждено</h3>
-      <p><strong>ID:</strong> ${booking.id}</p>
-      <p><strong>Встреча:</strong> ${selectedEventType.title}</p>
-      <p><strong>Когда:</strong> ${formatSlot({ startAt: booking.startAt, endAt: booking.endAt }, booking.timezone)}</p>
-      <p><strong>Таймзона:</strong> ${booking.timezone}</p>
-      <p><strong>Участник:</strong> ${booking.attendee.name} (${booking.attendee.email})</p>
-      <p class="muted">Статус: ${booking.status}</p>
-      <pre style="background:#f3f4f6;padding:8px;border-radius:8px;overflow:auto;font-size:12px;">${JSON.stringify(booking, null, 2)}</pre>
-    `;
+    el.bookingResult.textContent = "";
+    const labeled = (label: string, value: string): HTMLParagraphElement => {
+      const p = document.createElement("p");
+      const strong = mk("strong", label);
+      p.append(strong, document.createTextNode(` ${value}`));
+      return p;
+    };
+    el.bookingResult.appendChild(
+      mk("h3", "✓ Бронирование подтверждено", "success"),
+    );
+    el.bookingResult.appendChild(labeled("ID:", booking.id));
+    el.bookingResult.appendChild(labeled("Встреча:", selectedEventType.title));
+    el.bookingResult.appendChild(
+      labeled(
+        "Когда:",
+        formatSlot(
+          { startAt: booking.startAt, endAt: booking.endAt },
+          booking.timezone,
+        ),
+      ),
+    );
+    el.bookingResult.appendChild(labeled("Таймзона:", booking.timezone));
+    el.bookingResult.appendChild(
+      labeled(
+        "Участник:",
+        `${booking.attendee.name} (${booking.attendee.email})`,
+      ),
+    );
+    el.bookingResult.appendChild(mk("p", `Статус: ${booking.status}`, "muted"));
+    const pre = mk("pre", JSON.stringify(booking, null, 2));
+    pre.style.cssText =
+      "background:#f3f4f6;padding:8px;border-radius:8px;overflow:auto;font-size:12px;";
+    el.bookingResult.appendChild(pre);
     el.bookingResult.scrollIntoView({ behavior: "smooth" });
     // refresh availability to hide booked slot
     if (selectedEventType) {
@@ -263,6 +325,7 @@ el.form.addEventListener("submit", async (e) => {
         b.classList.remove("selected");
       }
       el.bookingSection.classList.add("hidden");
+      el.availabilitySection.classList.remove("hidden");
       el.availabilitySection.scrollIntoView({ behavior: "smooth" });
       if (selectedEventType) {
         try {
@@ -276,8 +339,7 @@ el.form.addEventListener("submit", async (e) => {
           shownCount = 24;
           renderSlots();
         } catch {
-          el.timeSlots.innerHTML =
-            '<p class="error">API недоступно. Попробуйте позже.</p>';
+          setErrorText(el.timeSlots, "API недоступно. Попробуйте позже.");
         }
       }
     } else if (status === 400) {
@@ -320,65 +382,63 @@ async function refreshPublicTypes(): Promise<void> {
     const types = await fetchEventTypes();
     renderEventTypes(types);
   } catch (e) {
-    el.eventTypes.innerHTML = `<p class="error">Ошибка загрузки: ${(e as Error).message}</p>`;
+    setErrorText(el.eventTypes, `Ошибка загрузки: ${(e as Error).message}`);
   }
 }
 
 async function refreshOwnerList(): Promise<void> {
   if (!el.ownerList) return;
   if (!isOwner()) {
-    el.ownerList.innerHTML = "";
+    el.ownerList.textContent = "";
     return;
   }
   try {
     const types = await fetchOwnerEventTypes();
-    el.ownerList.innerHTML = "";
+    el.ownerList.textContent = "";
     if (types.length === 0) {
-      el.ownerList.innerHTML = "<p class='muted'>Типов пока нет</p>";
+      setMutedText(el.ownerList, "Типов пока нет");
       return;
     }
     for (const et of types) {
       const card = document.createElement("article");
       card.className = "card owner-card";
-      card.innerHTML = `
-        <h3>${et.title}</h3>
-        <p class="muted">${et.description ?? ""}</p>
-        <div class="meta">
-          <span class="tag">${et.durationMinutes} мин</span>
-          <span class="tag">${et.slug}</span>
-          <span class="tag">${et.id}</span>
-          <span class="tag ${et.status === "inactive" ? "inactive" : ""}">${et.status}</span>
-        </div>
-        <div class="owner-actions">
-          <button type="button" class="btn" data-edit="${et.id}">Редактировать</button>
-          <button type="button" class="btn btn-secondary" data-delete="${et.id}">Удалить</button>
-        </div>
-      `;
-      card
-        .querySelector<HTMLButtonElement>("[data-edit]")
-        ?.addEventListener("click", () => startEdit(et));
-      card
-        .querySelector<HTMLButtonElement>("[data-delete]")
-        ?.addEventListener("click", () => handleDelete(et.id));
+      card.appendChild(mk("h3", et.title));
+      card.appendChild(mk("p", et.description ?? "", "muted"));
+      const meta = mk("div", undefined, "meta");
+      meta.appendChild(tagSpan(`${et.durationMinutes} мин`));
+      meta.appendChild(tagSpan(et.slug));
+      meta.appendChild(tagSpan(et.id));
+      meta.appendChild(tagSpan(et.status, et.status === "inactive"));
+      card.appendChild(meta);
+      const actions = mk("div", undefined, "owner-actions");
+      const editBtn = mk("button", "Редактировать", "btn");
+      editBtn.type = "button";
+      editBtn.dataset.edit = et.id;
+      editBtn.addEventListener("click", () => startEdit(et));
+      const deleteBtn = mk("button", "Удалить", "btn btn-secondary");
+      deleteBtn.type = "button";
+      deleteBtn.dataset.delete = et.id;
+      deleteBtn.addEventListener("click", () => handleDelete(et.id));
+      actions.append(editBtn, deleteBtn);
+      card.appendChild(actions);
       el.ownerList.appendChild(card);
     }
   } catch (e) {
-    el.ownerList.innerHTML = `<p class="error">${(e as Error).message}</p>`;
+    setErrorText(el.ownerList, (e as Error).message);
   }
 }
 
 async function refreshOwnerBookings(): Promise<void> {
   if (!el.ownerBookingsList) return;
   if (!isOwner()) {
-    el.ownerBookingsList.innerHTML = "";
+    el.ownerBookingsList.textContent = "";
     return;
   }
   try {
     const bookings = await fetchOwnerBookings();
-    el.ownerBookingsList.innerHTML = "";
+    el.ownerBookingsList.textContent = "";
     if (bookings.length === 0) {
-      el.ownerBookingsList.innerHTML =
-        "<p class='muted'>Бронирований пока нет</p>";
+      setMutedText(el.ownerBookingsList, "Бронирований пока нет");
       return;
     }
     for (const b of bookings) {
@@ -388,28 +448,37 @@ async function refreshOwnerBookings(): Promise<void> {
         { startAt: b.startAt, endAt: b.endAt },
         "Europe/Moscow",
       );
-      card.innerHTML = `
-        <h3>${b.attendee.name} (${b.attendee.email})</h3>
-        <p class="muted">${when} · ${b.timezone} · ${b.status}</p>
-        <div class="meta"><span class="tag">${b.eventTypeId}</span><span class="tag">${b.id}</span></div>
-        ${b.status === "confirmed" ? `<button type="button" class="btn btn-secondary" data-cancel="${b.id}">Отменить</button>` : `<span class="tag inactive">отменено</span>`}
-      `;
-      card
-        .querySelector<HTMLButtonElement>("[data-cancel]")
-        ?.addEventListener("click", async () => {
-          if (!confirm("Отменить бронирование?")) return;
-          try {
-            await cancelOwnerBooking(b.id);
-            await refreshOwnerBookings();
-            showToast("Бронирование отменено");
-          } catch (err) {
-            alert((err as Error).message);
-          }
-        });
+      card.appendChild(mk("h3", `${b.attendee.name} (${b.attendee.email})`));
+      card.appendChild(
+        mk("p", `${when} · ${b.timezone} · ${b.status}`, "muted"),
+      );
+      const meta = mk("div", undefined, "meta");
+      meta.appendChild(tagSpan(b.eventTypeId));
+      meta.appendChild(tagSpan(b.id));
+      card.appendChild(meta);
+      let cancelBtn: HTMLButtonElement | null = null;
+      if (b.status === "confirmed") {
+        cancelBtn = mk("button", "Отменить", "btn btn-secondary");
+        cancelBtn.type = "button";
+        cancelBtn.dataset.cancel = b.id;
+        card.appendChild(cancelBtn);
+      } else {
+        card.appendChild(tagSpan("отменено", true));
+      }
+      cancelBtn?.addEventListener("click", async () => {
+        if (!confirm("Отменить бронирование?")) return;
+        try {
+          await cancelOwnerBooking(b.id);
+          await refreshOwnerBookings();
+          showToast("Бронирование отменено");
+        } catch (err) {
+          alert((err as Error).message);
+        }
+      });
       el.ownerBookingsList.appendChild(card);
     }
   } catch (e) {
-    el.ownerBookingsList!.innerHTML = `<p class="error">${(e as Error).message}</p>`;
+    setErrorText(el.ownerBookingsList!, (e as Error).message);
   }
 }
 

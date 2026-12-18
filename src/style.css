@@ -277,12 +277,20 @@ h2 {
   font-size: 14px;
 }
 
+.back-to-slots {
+  display: none;
+}
 .booking-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 @media (max-width: 720px) {
+  .back-to-slots {
+    display: block;
+    width: 100%;
+    margin: 0 0 14px;
+  }
   .booking-layout {
     grid-template-columns: 1fr;
   }
