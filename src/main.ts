@@ -216,11 +216,7 @@ function selectSlot(slot: TimeSlot, btn: HTMLElement): void {
   });
   el.startAt.dataset.iso = slot.startAt;
   el.bookingSection.classList.remove("hidden");
-  if (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(max-width: 720px)").matches
-  )
-    el.availabilitySection.classList.add("hidden");
+  el.availabilitySection.classList.add("hidden");
   el.bookingSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 

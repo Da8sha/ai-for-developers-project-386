@@ -330,7 +330,7 @@ test.describe("полный сценарий бронирования без п�
     }
   });
 
-  test("desktop viewport: список слотов не сворачивается при выборе времени", async ({
+  test("desktop viewport: слот сворачивает список, назад возвращает с сохранённым выбором", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -340,10 +340,20 @@ test.describe("полный сценарий бронирования без п�
     );
     await expect(card).toBeVisible({ timeout: 10_000 });
     await card.click();
-    await page.locator("#time-slots .slot").first().click();
+    const slot = page.locator("#time-slots .slot").first();
+    const slotText = (await slot.innerText()).trim();
+    await slot.click();
     await expect(page.locator("#booking-section")).not.toHaveClass(/hidden/);
+    await expect(page.locator("#availability-section")).toHaveClass(/hidden/);
+    await expect(page.locator("#back-to-slots")).toBeVisible();
+
+    await page.locator("#back-to-slots").click();
     await expect(page.locator("#availability-section")).not.toHaveClass(
       /hidden/,
+    );
+    await expect(page.locator("#booking-section")).toHaveClass(/hidden/);
+    await expect(page.locator("#time-slots .slot.selected")).toContainText(
+      slotText,
     );
   });
 });

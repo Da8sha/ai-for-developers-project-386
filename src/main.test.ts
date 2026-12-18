@@ -243,6 +243,145 @@ describe("Главная страница", () => {
     vi.unstubAllGlobals();
   });
 
+  it("§5.3 безопасный вывод: имя гостя с HTML отображается текстом, не разметкой и не исполняется", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    const payload = "<script>alert(1)</script>";
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const u =
+          typeof url === "string"
+            ? url
+            : ((url as { url?: string })?.url ?? String(url));
+        if (u.includes("/public/bookings"))
+          return json(
+            {
+              id: "booking_xss",
+              eventTypeId: "evt_1",
+              ownerId: "owner_1",
+              attendee: { name: payload, email: "ivan@example.com" },
+              startAt: "2026-12-21T09:00:00.000Z",
+              endAt: "2026-12-21T09:30:00.000Z",
+              timezone: "Europe/Moscow",
+              status: "confirmed",
+              createdAt: "2026-12-18T00:00:00Z",
+            },
+            201,
+          );
+        if (u.includes("/availability"))
+          return json([
+            {
+              startAt: "2026-12-21T09:00:00.000Z",
+              endAt: "2026-12-21T09:30:00.000Z",
+            },
+          ]);
+        return json([
+          {
+            id: "evt_1",
+            ownerId: "owner_1",
+            title: "Созвон 30",
+            slug: "30min-call",
+            durationMinutes: 30,
+            status: "active",
+            createdAt: "2026-01-10T10:00:00Z",
+            updatedAt: "2026-01-10T10:00:00Z",
+          },
+        ]);
+      }),
+    );
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+
+    document.querySelector<HTMLElement>(".event-card")?.click();
+    await vi.advanceTimersByTimeAsync(100);
+    document.querySelector<HTMLElement>(".slot")?.click();
+    (document.getElementById("name") as HTMLInputElement).value = payload;
+    (document.getElementById("email") as HTMLInputElement).value =
+      "ivan@example.com";
+    document
+      .getElementById("booking-form")
+      ?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.advanceTimersByTimeAsync(100);
+
+    const result = document.getElementById("booking-result");
+    expect(result?.classList.contains("hidden")).toBe(false);
+    expect(result?.textContent).toContain(payload);
+    expect(result?.querySelector("script")).toBeNull();
+    expect(result?.innerHTML).toContain("&lt;script&gt;");
+    expect(alertSpy).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("§5.3 безопасный вывод: email гостя с HTML в списке владельца отображается текстом, не разметкой и не исполняется", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    const payloadEmail = '<img src=x onerror="alert(1)">@example.com';
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const u =
+          typeof url === "string"
+            ? url
+            : ((url as { url?: string })?.url ?? String(url));
+        if (u.includes("/owner/bookings"))
+          return json({
+            items: [
+              {
+                id: "booking_xss_email",
+                eventTypeId: "evt_1",
+                ownerId: "owner_1",
+                attendee: { name: "Ivan", email: payloadEmail },
+                startAt: "2026-12-21T09:00:00.000Z",
+                endAt: "2026-12-21T09:30:00.000Z",
+                timezone: "Europe/Moscow",
+                status: "confirmed",
+                createdAt: "2026-12-18T00:00:00Z",
+              },
+            ],
+            total: 1,
+          });
+        return json([]);
+      }),
+    );
+    vi.resetModules();
+    setupDom();
+    // jsdom без --localstorage-file: подменяем хранилище, чтобы isOwner() сработал
+    const store = new Map<string, string>([["owner_token", "mock-owner"]]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, String(v)),
+      removeItem: (k: string) => store.delete(k),
+      clear: () => store.clear(),
+      key: (i: number) => [...store.keys()][i] ?? null,
+      length: store.size,
+    });
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+
+    const list = document.getElementById("owner-bookings-list");
+    expect(list?.textContent).toContain(`Ivan (${payloadEmail})`);
+    expect(list?.querySelector("script")).toBeNull();
+    expect(list?.querySelector("img")).toBeNull();
+    expect(list?.innerHTML).toContain("&lt;img");
+    expect(alertSpy).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it("мобильный сценарий: слот → форма (список свёрнут) → назад (слот и ввод сохранены)", async () => {
     const json = (b: unknown, s = 200) =>
       new Response(JSON.stringify(b), {

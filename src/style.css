@@ -278,7 +278,8 @@ h2 {
 }
 
 .back-to-slots {
-  display: none;
+  display: block;
+  margin: 0 0 14px;
 }
 .booking-layout {
   display: grid;
