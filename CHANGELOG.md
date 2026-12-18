@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/Da8sha/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-18)
+
+
+### Features
+
+* **mobile:** сворачивать слоты при выборе времени и убрать innerHTML с данными ([71bd0d5](https://github.com/Da8sha/ai-for-developers-project-386/commit/71bd0d5736276413865b2557045e1b98f134fcb0))
+* сворачивание слотов на всех вьюпортах и XSS-тесты имени/email гостя ([7035703](https://github.com/Da8sha/ai-for-developers-project-386/commit/70357037786aeb7a7ec18acfd31d00c1ba18d6f8))
+
+
+### Bug Fixes
+
+* **frontend:** убрать технический JSON из подтверждения бронирования (§5.2) ([7e0103b](https://github.com/Da8sha/ai-for-developers-project-386/commit/7e0103b2d42fd5659bef3e854b6b0f61be578d3b))
+
 ## 1.0.0 (2026-12-18)
 
 
