@@ -10,6 +10,7 @@ export type {
   ErrorResponse,
   EventType,
   EventTypeStatus,
+  HealthStatus,
   TimeSlot,
   UpdateEventTypeRequest,
 } from "./sdk/types.gen";

@@ -67,6 +67,10 @@ export type EventType = {
 
 export type EventTypeStatus = "active" | "inactive";
 
+export type HealthStatus = {
+  status: "ok";
+};
+
 export type TimeSlot = {
   /**
    * Start time in ISO 8601 format
@@ -84,6 +88,22 @@ export type UpdateEventTypeRequest = {
   durationMinutes?: number;
   status?: EventTypeStatus;
 };
+
+export type HealthGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/health";
+};
+
+export type HealthGetResponses = {
+  /**
+   * The request has succeeded.
+   */
+  200: HealthStatus;
+};
+
+export type HealthGetResponse = HealthGetResponses[keyof HealthGetResponses];
 
 export type OwnerBookingsListData = {
   body?: never;

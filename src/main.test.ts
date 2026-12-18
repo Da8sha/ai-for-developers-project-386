@@ -12,6 +12,7 @@ function setupDom(): void {
         <h1>Календарь звонков</h1>
         <p class="subtitle">Выберите тип встречи</p>
         <span class="badge">демо данные</span>
+        <span id="health-status" class="health-status health-unknown"><span class="health-dot"></span><span class="health-text">API: проверка…</span></span>
         <div class="hero-actions">
           <a href="#event-types-section" class="btn" id="cta-book">Выбрать время</a>
           <button type="button" class="btn btn-secondary" id="owner-cta">Я — владелец</button>
@@ -157,6 +158,46 @@ describe("Главная страница", () => {
     expect(banner?.classList.contains("hidden")).toBe(false);
     expect(banner?.textContent).toMatch(/уже занято/i);
     expect(document.querySelector(".slot")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it("health-индикатор: ok при доступном API и down при ошибке", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    const okFetch = vi.fn(async (url: unknown) => {
+      const u =
+        typeof url === "string"
+          ? url
+          : String((url as { url?: string })?.url ?? url);
+      if (u.includes("/health")) return json({ status: "ok" });
+      return json([]);
+    });
+
+    vi.stubGlobal("fetch", okFetch);
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+    const box = document.getElementById("health-status");
+    expect(box?.classList.contains("health-ok")).toBe(true);
+    expect(box?.textContent).toContain("ok");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json([], 500)),
+    );
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+    const box2 = document.getElementById("health-status");
+    expect(box2?.classList.contains("health-down")).toBe(true);
+    expect(box2?.textContent).toContain("недоступно");
     vi.unstubAllGlobals();
   });
 

@@ -56,6 +56,38 @@ body {
   font-size: 12px;
 }
 
+.health-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--border, #d1d5db);
+  color: var(--muted);
+}
+.health-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.health-ok .health-dot {
+  background: #16a34a;
+}
+.health-ok {
+  color: #15803d;
+  border-color: #86efac;
+}
+.health-down .health-dot {
+  background: #dc2626;
+}
+.health-down {
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
 .hero-actions {
   display: flex;
   gap: 12px;

@@ -256,11 +256,14 @@ export function createApp(): express.Express {
     }
   });
 
+  // Health: формализован в TypeSpec (HealthStatus), доступен как /health и /api/health
+  router.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
+  });
+
   // Mount router at both / and /api for Vite proxy compatibility
   app.use("/api", router);
   app.use(router);
-
-  app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
   // Serve frontend static from dist/ when present (production Docker)
   const distCandidates = [

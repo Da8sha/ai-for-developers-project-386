@@ -53,6 +53,21 @@ function payload(
   return { eventTypeSlug: slug, attendee: { name, email }, startAt, timezone };
 }
 
+describe("GET /health (HealthStatus)", () => {
+  it("GET /api/health → 200 { status: 'ok' }", async () => {
+    const res = await req("GET", "/health");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: "ok" });
+  });
+
+  it("GET /health (корень) → 200 { status: 'ok' }", async () => {
+    const rootBase = base.replace(/\/api$/, "");
+    const res = await fetch(`${rootBase}/health`);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ status: "ok" });
+  });
+});
+
 describe("п.1.4 конфликт: защита на стороне сервера", () => {
   it("каталог через API, гость 1 → 201, гость 2 пересечение → 409, второй записи нет, владелец видит 1", async () => {
     const catalog = await req("GET", "/public/event-types");

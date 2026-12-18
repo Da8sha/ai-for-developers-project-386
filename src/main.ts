@@ -3,6 +3,7 @@ import {
   ApiError,
   fetchAvailability,
   fetchEventTypes,
+  fetchHealth,
   createBooking,
   isOwner,
   setOwner,
@@ -75,6 +76,7 @@ const el = {
   ownerBookingsList: document.getElementById(
     "owner-bookings-list",
   ) as HTMLDivElement | null,
+  healthStatus: document.getElementById("health-status") as HTMLElement | null,
 };
 
 let selectedEventType: EventType | null = null;
@@ -571,7 +573,24 @@ function initHeroActions(): void {
   });
 }
 
+async function initHealth(): Promise<void> {
+  const box = el.healthStatus;
+  if (!box) return;
+  const text = box.querySelector(".health-text");
+  try {
+    const health = await fetchHealth();
+    box.classList.remove("health-unknown", "health-down");
+    box.classList.add("health-ok");
+    if (text) text.textContent = `API: ${health.status}`;
+  } catch {
+    box.classList.remove("health-unknown", "health-ok");
+    box.classList.add("health-down");
+    if (text) text.textContent = "API недоступно";
+  }
+}
+
 async function init(): Promise<void> {
+  void initHealth();
   initHeroActions();
   initOwnerForm();
   updateOwnerCta();

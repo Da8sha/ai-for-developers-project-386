@@ -4,6 +4,7 @@ import type {
   Booking,
   CreateBookingRequest,
   EventType,
+  HealthStatus,
   TimeSlot,
 } from "./types";
 
@@ -93,6 +94,10 @@ const sdkBaseUrl =
 const sdkClient = createClient(createConfig({ baseUrl: sdkBaseUrl }));
 
 // Public
+
+export async function fetchHealth(): Promise<HealthStatus> {
+  return unwrap<HealthStatus>(() => sdk.healthGet({ client: sdkClient }));
+}
 
 export async function fetchEventTypes(): Promise<EventType[]> {
   return unwrap<EventType[]>(() =>

@@ -4,6 +4,18 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /health:
+    get:
+      operationId: Health_get
+      description: "Liveness check: the API server is up"
+      parameters: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
   /owner/bookings:
     get:
       operationId: OwnerBookings_list
@@ -478,6 +490,15 @@ components:
       enum:
         - active
         - inactive
+    HealthStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
     TimeSlot:
       type: object
       required:

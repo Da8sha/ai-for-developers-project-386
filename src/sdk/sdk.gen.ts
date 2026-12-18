@@ -9,6 +9,8 @@ import type {
 } from "./client";
 import { client } from "./client.gen";
 import type {
+  HealthGetData,
+  HealthGetResponses,
   OwnerBookingsCancelData,
   OwnerBookingsCancelResponses,
   OwnerBookingsGetData,
@@ -55,6 +57,17 @@ export type Options<
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Liveness check: the API server is up
+ */
+export const healthGet = <ThrowOnError extends boolean = false>(
+  options?: Options<HealthGetData, ThrowOnError>,
+): RequestResult<HealthGetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<HealthGetResponses, unknown, ThrowOnError>({
+    url: "/health",
+    ...options,
+  });
 
 /**
  * Get owner's bookings

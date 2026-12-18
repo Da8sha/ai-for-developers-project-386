@@ -111,6 +111,10 @@ model BookingListResponse {
   total: int32;
 }
 
+model HealthStatus {
+  status: "ok";
+}
+
 // ==========================================
 // PUBLIC API
 // ==========================================
@@ -281,4 +285,15 @@ namespace OwnerBookings {
     @header("Authorization") authorization: string,
     @path bookingId: string
   ): Booking;
+}
+
+// ==========================================
+// HEALTH API
+// ==========================================
+
+@route("/health")
+namespace Health {
+  /** Liveness check: the API server is up */
+  @get
+  op get(): HealthStatus;
 }

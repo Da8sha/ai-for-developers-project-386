@@ -17,6 +17,14 @@ describe("contract: серверные ответы соответствуют O
     expect(yaml).toContain("TimeSlot");
   });
 
+  it("openapi.yaml описывает GET /health с HealthStatus", () => {
+    const yaml = readFileSync("tsp-output/openapi/openapi.yaml", "utf-8");
+    expect(yaml).toContain("/health:");
+    expect(yaml).toContain("HealthStatus");
+    const healthOp = yaml.slice(yaml.indexOf("/health:"));
+    expect(healthOp).toContain('$ref: "#/components/schemas/HealthStatus"');
+  });
+
   it("openapi.yaml описывает ошибки бронирования 400/404/409 через ErrorResponse", () => {
     const yaml = readFileSync("tsp-output/openapi/openapi.yaml", "utf-8");
     const bookingsOp = yaml.slice(yaml.indexOf("/public/bookings:"));
