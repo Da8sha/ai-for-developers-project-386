@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Da8sha/ai-for-developers-project-386/compare/v1.1.0...v1.1.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **test:** выбирать слот 11:00 MSK вместо index 8 в HTTP-тесте пересечений ([2f250ef](https://github.com/Da8sha/ai-for-developers-project-386/commit/2f250ef257c30873bc6bcac44cc18b12259ba6dc))
+
 ## [1.1.0](https://github.com/Da8sha/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-18)
 
 
