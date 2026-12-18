@@ -89,16 +89,14 @@ async function bookAsGuest(
   await expect(page.locator("#booking-section")).not.toHaveClass(/hidden/);
   await page.locator("#name").fill(guest.name);
   await page.locator("#email").fill(guest.email);
+  // Диагностический канал теста: ответ API перехватываем, но не из UI —
+  // пользовательское подтверждение (§5.2) не должно содержать JSON/id.
+  const responsePromise = page.waitForResponse(
+    (r) =>
+      r.url().includes("/public/bookings") && r.request().method() === "POST",
+  );
   await page.locator("#booking-form button[type=submit]").click();
-
-  const result = page.locator("#booking-result");
-  await expect(result).not.toHaveClass(/hidden/, { timeout: 10_000 });
-  await expect(result).toContainText("Бронирование подтверждено");
-  await expect(result).toContainText(guest.email);
-  await expect(result).toContainText(et.title);
-
-  const raw = await result.locator("pre").innerText();
-  const parsed = JSON.parse(raw) as {
+  const parsed = (await (await responsePromise).json()) as {
     id: string;
     eventTypeId: string;
     timezone: string;
@@ -106,6 +104,19 @@ async function bookAsGuest(
   };
   expect(parsed.timezone).toBe("Europe/Moscow");
   expect(parsed.status).toBe("confirmed");
+
+  const result = page.locator("#booking-result");
+  await expect(result).not.toHaveClass(/hidden/, { timeout: 10_000 });
+  await expect(result).toContainText("Бронирование подтверждено");
+  await expect(result).toContainText(guest.name);
+  await expect(result).toContainText(et.title);
+  await expect(result).toContainText(slotText.split(", ").pop() ?? slotText);
+  await expect(result).toContainText("Подтверждено");
+  // §5.2: технический JSON и служебные поля не должны попадать в UI.
+  await expect(result.locator("pre")).toHaveCount(0);
+  await expect(result).not.toContainText(parsed.id);
+  await expect(result).not.toContainText("Europe/Moscow");
+  await expect(result).not.toContainText(guest.email);
 
   return {
     bookingId: parsed.id,
@@ -206,7 +217,10 @@ test.describe("полный сценарий бронирования без п�
     await expect(page1.locator("#booking-result")).toContainText(
       "Бронирование подтверждено",
     );
-    await expect(page1.locator("#booking-result")).toContainText(guest1.email);
+    await expect(page1.locator("#booking-result")).toContainText(guest1.name);
+    await expect(page1.locator("#booking-result")).not.toContainText(
+      guest1.email,
+    );
 
     // второй сабмитит тот же слот — серверный 409, UI показывает баннер
     await page2.locator("#booking-form button[type=submit]").click();

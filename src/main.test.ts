@@ -162,6 +162,87 @@ describe("Главная страница", () => {
     vi.unstubAllGlobals();
   });
 
+  it("§5.2 успешное подтверждение: имя, встреча, дата, время, статус — без JSON и служебных полей", async () => {
+    const json = (b: unknown, s = 200) =>
+      new Response(JSON.stringify(b), {
+        status: s,
+        headers: { "Content-Type": "application/json" },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const u =
+          typeof url === "string"
+            ? url
+            : ((url as { url?: string })?.url ?? String(url));
+        if (u.includes("/public/bookings"))
+          return json(
+            {
+              id: "booking_secret_id",
+              eventTypeId: "evt_1",
+              ownerId: "owner_1",
+              attendee: { name: "Ivan", email: "ivan@example.com" },
+              startAt: "2026-12-21T09:00:00.000Z",
+              endAt: "2026-12-21T09:30:00.000Z",
+              timezone: "Europe/Moscow",
+              status: "confirmed",
+              createdAt: "2026-12-18T00:00:00Z",
+            },
+            201,
+          );
+        if (u.includes("/availability"))
+          return json([
+            {
+              startAt: "2026-12-21T09:00:00.000Z",
+              endAt: "2026-12-21T09:30:00.000Z",
+            },
+          ]);
+        return json([
+          {
+            id: "evt_1",
+            ownerId: "owner_1",
+            title: "Созвон 30",
+            slug: "30min-call",
+            durationMinutes: 30,
+            status: "active",
+            createdAt: "2026-01-10T10:00:00Z",
+            updatedAt: "2026-01-10T10:00:00Z",
+          },
+        ]);
+      }),
+    );
+    vi.resetModules();
+    setupDom();
+    Element.prototype.scrollIntoView = vi.fn();
+    await import("./main");
+    await vi.advanceTimersByTimeAsync(100);
+
+    document.querySelector<HTMLElement>(".event-card")?.click();
+    await vi.advanceTimersByTimeAsync(100);
+    document.querySelector<HTMLElement>(".slot")?.click();
+    (document.getElementById("name") as HTMLInputElement).value = "Ivan";
+    (document.getElementById("email") as HTMLInputElement).value =
+      "ivan@example.com";
+    document
+      .getElementById("booking-form")
+      ?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.advanceTimersByTimeAsync(100);
+
+    const result = document.getElementById("booking-result");
+    expect(result?.classList.contains("hidden")).toBe(false);
+    expect(result?.textContent).toContain("Ivan");
+    expect(result?.textContent).toContain("Созвон 30");
+    expect(result?.textContent).toContain("21");
+    expect(result?.textContent).toContain("12:00 — 12:30");
+    expect(result?.textContent).toContain("Подтверждено");
+    expect(result?.querySelector("pre")).toBeNull();
+    expect(result?.textContent).not.toContain("booking_secret_id");
+    expect(result?.textContent).not.toContain("Europe/Moscow");
+    expect(result?.textContent).not.toContain("ivan@example.com");
+    expect(result?.textContent).not.toContain('"startAt"');
+    vi.unstubAllGlobals();
+  });
+
   it("мобильный сценарий: слот → форма (список свёрнут) → назад (слот и ввод сохранены)", async () => {
     const json = (b: unknown, s = 200) =>
       new Response(JSON.stringify(b), {

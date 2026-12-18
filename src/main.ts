@@ -274,32 +274,32 @@ el.form.addEventListener("submit", async (e) => {
       p.append(strong, document.createTextNode(` ${value}`));
       return p;
     };
+    // Технический объект бронирования — только в диагностику, не в UI (§5.2).
+    console.info("Booking created", booking);
+    const statusLabels: Record<string, string> = {
+      confirmed: "Подтверждено",
+      cancelled: "Отменено",
+    };
+    const start = new Date(booking.startAt);
+    const end = new Date(booking.endAt);
+    const dateText = start.toLocaleDateString("ru-RU", {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      timeZone: booking.timezone,
+    });
+    const timeText = `${start.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: booking.timezone })} — ${end.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: booking.timezone })}`;
     el.bookingResult.appendChild(
       mk("h3", "✓ Бронирование подтверждено", "success"),
     );
-    el.bookingResult.appendChild(labeled("ID:", booking.id));
+    el.bookingResult.appendChild(labeled("Гость:", booking.attendee.name));
     el.bookingResult.appendChild(labeled("Встреча:", selectedEventType.title));
+    el.bookingResult.appendChild(labeled("Дата:", dateText));
+    el.bookingResult.appendChild(labeled("Время:", timeText));
     el.bookingResult.appendChild(
-      labeled(
-        "Когда:",
-        formatSlot(
-          { startAt: booking.startAt, endAt: booking.endAt },
-          booking.timezone,
-        ),
-      ),
+      labeled("Статус:", statusLabels[booking.status] ?? booking.status),
     );
-    el.bookingResult.appendChild(labeled("Таймзона:", booking.timezone));
-    el.bookingResult.appendChild(
-      labeled(
-        "Участник:",
-        `${booking.attendee.name} (${booking.attendee.email})`,
-      ),
-    );
-    el.bookingResult.appendChild(mk("p", `Статус: ${booking.status}`, "muted"));
-    const pre = mk("pre", JSON.stringify(booking, null, 2));
-    pre.style.cssText =
-      "background:#f3f4f6;padding:8px;border-radius:8px;overflow:auto;font-size:12px;";
-    el.bookingResult.appendChild(pre);
     el.bookingResult.scrollIntoView({ behavior: "smooth" });
     // refresh availability to hide booked slot
     if (selectedEventType) {
